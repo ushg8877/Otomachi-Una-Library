@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_SEQUENCE_LCS_CPP
+#define OTOMACHI_SEQUENCE_LCS_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -61,3 +64,5 @@ int LCS(const Seq &a,const Other &b){
 	}
 	return ans+d.back();
 }
+
+#endif

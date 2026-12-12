@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_ALGORITHM_ENUMERATION_CPP
+#define OTOMACHI_ALGORITHM_ENUMERATION_CPP
+
 // 小规模打表：带 visit 的重载逐项回调，不保存全部结果；省略 visit 则返回 vector。
 // 整数划分按非增序给出每个方案，n=0 时唯一方案是空划分。
 template<class Visit>
@@ -68,3 +71,5 @@ void enum_k_subsets(int n,int k,Visit &&visit){
 		sub=next|(((next^sub)>>__builtin_ctzll(low))>>2);
 	}
 }
+
+#endif

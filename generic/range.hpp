@@ -1,10 +1,14 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_RANGE_HPP
+#define OTOMACHI_GENERIC_RANGE_HPP
 
 namespace cp{
+// 模板末参 Base 可取 0 或 1。数组紧凑传入，建树回调和查询下标从 Base 起算，查找失败仍为 -1。
 namespace range_detail{
 // 内部统一用满二叉树；实际数组之外的叶子为单位元。
-template<class Info,class Op=std::plus<Info>>
+template<class Info,class Op=std::plus<Info>,int Base=0>
 class RangeStorage{
+	static_assert(Base==0||Base==1);
+
 protected:
 	int n;
 	Op combine;
@@ -30,7 +34,7 @@ protected:
 
 	template<class Leaf>
 	void build(Leaf &&leaf){
-		for(int i=0;i<n;++i) a[base+i]=leaf(i);
+		for(int i=0;i<n;++i) a[base+i]=leaf(i+Base);
 		for(std::size_t i=base-1;i>0;--i) pull(i);
 	}
 
@@ -87,7 +91,7 @@ protected:
 					i=2*i+FromRight;
 					if(!test(i)) i^=1;
 				}
-				return static_cast<int>(i-base);
+				return static_cast<int>(i-base)+Base;
 			}
 			if constexpr(FromRight)
 				right-=std::size_t(1)<<h;
@@ -104,34 +108,37 @@ protected:
 // cp::SegTree<long long> st(std::vector<long long>{2,1,4});
 // st.set(1,3);                     // 当前序列 2,3,4
 // int i=st.find_first(0,2,[](long long sum){return sum>=5;}); // 1
-template<class Info,class Op=std::plus<Info>>
-class SegTree:private range_detail::RangeStorage<Info,Op>{
-	using Base=range_detail::RangeStorage<Info,Op>;
+template<class Info,class Op=std::plus<Info>,int Base=0>
+class SegTree:private range_detail::RangeStorage<Info,Op,Base>{
+	using Storage=range_detail::RangeStorage<Info,Op,Base>;
 
 public:
-	explicit SegTree(int n=0):Base(n){}
+	explicit SegTree(int n=0):Storage(n){}
 
 	template<class Leaf>
-	SegTree(int n,Leaf &&leaf,Op op=Op{},Info e=Info{}):Base(n,std::move(op),std::move(e)){
+	SegTree(int n,Leaf &&leaf,Op op=Op{},Info e=Info{}):Storage(n,std::move(op),std::move(e)){
 		this->build(leaf);
 	}
 
-	explicit SegTree(const std::vector<Info> &data):Base(data){}
+	explicit SegTree(const std::vector<Info> &data):Storage(data){}
 
-	SegTree(const std::vector<Info> &data,Op op,Info e):Base(data,std::move(op),std::move(e)){}
+	SegTree(const std::vector<Info> &data,Op op,Info e):Storage(data,std::move(op),std::move(e)){}
 
 	int size() const{return this->n;}
 
 	Info all() const{return this->a[1];}
 
 	Info get(int p) const{
+		p-=Base;
 		assert(0<=p&&p<size());
 		return this->a[this->base+p];
 	}
 
-	void set(int p,const Info &x){this->assign_leaf(p,x);}
+	void set(int p,const Info &x){this->assign_leaf(p-Base,x);}
 
 	Info query(int l,int r) const{
+		l-=Base;
+		r-=Base;
 		this->check(l,r);
 		return this->fold(l,r);
 	}
@@ -140,12 +147,12 @@ public:
 	// 无解返回 -1。pred 可以对空聚合为真；查找目标仍是非空前缀或后缀。
 	template<class Pred>
 	int find_first(int l,int r,Pred &&pred) const{
-		return this->template search<false>(l,r,pred,[](std::size_t){});
+		return this->template search<false>(l-Base,r-Base,pred,[](std::size_t){});
 	}
 
 	template<class Pred>
 	int find_last(int l,int r,Pred &&pred) const{
-		return this->template search<true>(l,r,pred,[](std::size_t){});
+		return this->template search<true>(l-Base,r-Base,pred,[](std::size_t){});
 	}
 };
 
@@ -157,9 +164,9 @@ public:
 //              void apply(const Add& t){ s+=len*t.d; } };
 // cp::LazySegTree<Sum,Add> st(std::vector<Sum>{{2,1},{3,1}});
 // st.apply(0,1,Add{4}); auto sum=st.query(0,1).s; // 13
-template<class Info,class Tag>
-class LazySegTree:private range_detail::RangeStorage<Info>{
-	using Base=range_detail::RangeStorage<Info>;
+template<class Info,class Tag,int Base=0>
+class LazySegTree:private range_detail::RangeStorage<Info,std::plus<Info>,Base>{
+	using Storage=range_detail::RangeStorage<Info,std::plus<Info>,Base>;
 	std::vector<Tag> lazy;
 	std::vector<unsigned char> pending;
 
@@ -207,7 +214,7 @@ class LazySegTree:private range_detail::RangeStorage<Info>{
 
 public:
 	// 只传 n 时每个叶子为 Info{}；需要长度的应用应传入 len=1 的实际叶子。
-	explicit LazySegTree(int n=0):Base(n),lazy(this->base),pending(this->base){}
+	explicit LazySegTree(int n=0):Storage(n),lazy(this->base),pending(this->base){}
 
 	// 例：LazySegTree<Sum,Add> t(n,[](int){return Sum{0,1};});
 	template<class Leaf>
@@ -215,25 +222,29 @@ public:
 		this->build(leaf);
 	}
 
-	explicit LazySegTree(const std::vector<Info> &data):Base(data),lazy(this->base),pending(this->base){}
+	explicit LazySegTree(const std::vector<Info> &data):Storage(data),lazy(this->base),pending(this->base){}
 
 	int size() const{return this->n;}
 
 	Info all() const{return this->a[1];}
 
 	Info get(int p){
+		p-=Base;
 		assert(0<=p&&p<size());
 		expose(p);
 		return this->a[this->base+p];
 	}
 
 	void set(int p,const Info &x){
+		p-=Base;
 		assert(0<=p&&p<size());
 		expose(p);
 		this->assign_leaf(p,x);
 	}
 
 	void apply(int l,int r,const Tag &t){
+		l-=Base;
+		r-=Base;
 		this->check(l,r);
 		if(l>r) return;
 		std::size_t left=this->base+l,right=this->base+r+1;
@@ -251,30 +262,33 @@ public:
 	}
 
 	Info query(int l,int r){
+		l-=Base;
+		r-=Base;
 		this->check(l,r);
 		if(l>r) return Info{};
 		if(l==0&&r==size()-1) return all();
-		if(l==r) return get(l);
+		if(l==r) return get(l+Base);
 		expose(this->base+l,this->base+r+1);
 		return this->fold(l,r);
 	}
 
 	template<class Pred>
 	int find_first(int l,int r,Pred &&pred){
-		return find<false>(l,r,pred);
+		return find<false>(l-Base,r-Base,pred);
 	}
 
 	template<class Pred>
 	int find_last(int l,int r,Pred &&pred){
-		return find<true>(l,r,pred);
+		return find<true>(l-Base,r-Base,pred);
 	}
 };
 
 // 分治 ST 表。每层预存左半的后缀和右半的前缀，支持任意含单位元的结合运算。
 // O(n log n) 预处理和空间，O(1) 查询；支持单点和空区间。
 // cp::SparseTable<int> st(std::vector<int>{2,3,5}); auto s=st.query(0,2); // 10
-template<class Info,class Op=std::plus<Info>>
+template<class Info,class Op=std::plus<Info>,int Base=0>
 class SparseTable{
+	static_assert(Base==0||Base==1);
 	std::vector<Info> values;
 	std::vector<std::vector<Info>> folds;
 	Op combine;
@@ -302,6 +316,8 @@ public:
 	int size() const{return static_cast<int>(values.size());}
 
 	Info query(int l,int r) const{
+		l-=Base;
+		r-=Base;
 		assert(0<=l&&l<=size()&&l-1<=r&&r<size());
 		if(l>r){
 			if(!identity) throw std::invalid_argument("empty range requires an identity");
@@ -315,3 +331,5 @@ public:
 	}
 };
 } // 命名空间 cp
+
+#endif

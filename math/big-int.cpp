@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_BIG_INT_CPP
+#define OTOMACHI_MATH_BIG_INT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -633,3 +636,5 @@ BigInt gcd(BigInt a,BigInt b){
 }
 
 // NTT 长度至多为 2^25，长度悬殊的乘法会自动分块。
+
+#endif

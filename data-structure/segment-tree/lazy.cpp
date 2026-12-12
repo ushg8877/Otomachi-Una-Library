@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_LAZY_CPP
+#define OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_LAZY_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -8,7 +11,7 @@
 // info+=lazt 将标记作用于信息，old+=new 按时间顺序复合标记。
 // lazt() 为单位标记，用 empty() 判断是否为空，用 set() 清空。
 template<typename info,typename lazt>
-struct segt{
+struct lazy_segt{
 private:
 	int first=1,last=0;
 	vector<info> tree;
@@ -253,6 +256,17 @@ public:
 	}
 };
 
+// 兼容旧写法。segt<Info> 是单点修改，segt<Info,Tag> 是区间修改。
+#ifndef OTOMACHI_SEGT_ALIAS
+#define OTOMACHI_SEGT_ALIAS
+template<class Info>
+struct point_segt;
+template<class Info=ll,class Tag=void>
+using segt=conditional_t<is_void_v<Tag>,point_segt<Info>,lazy_segt<Info,Tag>>;
+#endif
+
 // 模板结束 data-structure/segment-tree/lazy.cpp
 /////////////////////////
 // 谓词必须单调，且对单位元返回真。
+
+#endif

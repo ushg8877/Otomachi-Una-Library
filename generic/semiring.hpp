@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_SEMIRING_HPP
+#define OTOMACHI_GENERIC_SEMIRING_HPP
 
 namespace cp{
 
@@ -85,6 +86,7 @@ struct BooleanSemiring{
 	}
 };
 
+// 行列编号从 Base 起算，apply 输入和返回的向量均为紧凑的 N 项。
 // N 个状态，a[i][j] 表示 i 到 j 的转移；先走 A 再走 B 为 A*B。
 // 默认构造为单位矩阵。zero() 构造全零矩阵，适合由允许的转移填写。
 // 作为线段树 Info 时，A+B 表示先 A 后 B 的转移复合，与 A*B 相同。
@@ -94,10 +96,21 @@ struct BooleanSemiring{
 // auto round_trip=step.pow(2)[0][0].value; // 5
 // 动态 DP（加上 range.hpp）：cp::SegTree<M> st(std::vector<M>{step,step});
 // st.set(1,M{}); auto cost=st.query(0,1)[0][1].value; // 3
-template<class S,std::size_t N>
+template<class S,std::size_t N,int Base=0>
 class Transition{
+	static_assert(Base==0||Base==1);
 	using Row=std::array<S,N>;
 	std::array<Row,N> data_{};
+
+	// 从 1 编号时只对外暴露行视图；内部乘法仍直接访问紧凑数组。
+	template<class T>
+	struct RowView{
+		T *ptr;
+		T &operator[](std::size_t j) const{
+			assert(Base<=j&&j-Base<N);
+			return ptr[j-Base];
+		}
+	};
 
 	struct Zero{};
 
@@ -110,9 +123,23 @@ public:
 
 	static Transition zero(){return Transition(Zero{});}
 
-	Row &operator[](std::size_t i){return data_[i];}
+	decltype(auto) operator[](std::size_t i){
+		if constexpr(Base==0)
+			return (data_[i]);
+		else{
+			assert(Base<=i&&i-Base<N);
+			return RowView<S>{data_[i-Base].data()};
+		}
+	}
 
-	const Row &operator[](std::size_t i) const{return data_[i];}
+	decltype(auto) operator[](std::size_t i) const{
+		if constexpr(Base==0)
+			return (data_[i]);
+		else{
+			assert(Base<=i&&i-Base<N);
+			return RowView<const S>{data_[i-Base].data()};
+		}
+	}
 
 	friend Transition operator*(const Transition &a,const Transition &b){
 		Transition c=zero();
@@ -120,8 +147,8 @@ public:
 			for(std::size_t k=0;k<N;++k){
 				// 不可达状态对整行没有贡献。小矩阵交给编译器展开。
 				if constexpr(N>=8&&std::is_same_v<S,BooleanSemiring>)
-					if(!a[i][k].value) continue;
-				for(std::size_t j=0;j<N;++j) c[i][j]=c[i][j]+a[i][k]*b[k][j];
+					if(!a.data_[i][k].value) continue;
+				for(std::size_t j=0;j<N;++j) c.data_[i][j]=c.data_[i][j]+a.data_[i][k]*b.data_[k][j];
 			}
 		return c;
 	}
@@ -164,3 +191,5 @@ public:
 };
 
 } // 命名空间 cp
+
+#endif

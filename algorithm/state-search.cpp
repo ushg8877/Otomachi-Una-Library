@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_ALGORITHM_STATE_SEARCH_CPP
+#define OTOMACHI_ALGORITHM_STATE_SEARCH_CPP
+
 // 有限状态空间打表。next_fn(s) 返回可直接到达的状态序列，State 支持 operator<。
 // auto b = state_bfs(start, next_fn); b.dist.at(t) 是最少步数，b.path_to(t) 还原路径。
 template<class State>
@@ -122,3 +125,5 @@ StateSG<State> sg_solver(State start,Next &&next_fn){
 }
 
 // !!!!! 状态数 V、转移数 E：比较次数 O((V+E) log(V+1))。字符串等状态还需计入复制和比较开销。 !!!!
+
+#endif

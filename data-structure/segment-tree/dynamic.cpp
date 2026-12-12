@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_DYNAMIC_CPP
+#define OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_DYNAMIC_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -153,3 +156,5 @@ public:
 // 模板结束 data-structure/segment-tree/dynamic.cpp
 /////////////////////////
 // 谓词必须单调，且对单位元返回真。
+
+#endif

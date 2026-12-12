@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_POINT_CPP
+#define OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_POINT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -6,7 +9,7 @@
 ////////////////////////////////////////////////////////////////
 // info() 为空区间的单位元，a+b 合并相邻区间。
 template<typename info=ll>
-struct segt{
+struct point_segt{
 private:
 	int first=1,last=0,base=1;
 	vector<info> tree;
@@ -156,6 +159,17 @@ public:
 	}
 };
 
+// 兼容旧写法。segt<Info> 是单点修改，segt<Info,Tag> 是区间修改。
+#ifndef OTOMACHI_SEGT_ALIAS
+#define OTOMACHI_SEGT_ALIAS
+template<class Info,class Tag>
+struct lazy_segt;
+template<class Info=ll,class Tag=void>
+using segt=conditional_t<is_void_v<Tag>,point_segt<Info>,lazy_segt<Info,Tag>>;
+#endif
+
 // 模板结束 data-structure/segment-tree/point.cpp
 /////////////////////////
 // 谓词必须单调，且对单位元返回真。
+
+#endif

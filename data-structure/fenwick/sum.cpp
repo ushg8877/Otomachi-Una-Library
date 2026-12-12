@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_FENWICK_SUM_CPP
+#define OTOMACHI_DATA_STRUCTURE_FENWICK_SUM_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -96,3 +99,5 @@ public:
 
 // 模板结束 data-structure/fenwick/sum.cpp
 /////////////////////////
+
+#endif

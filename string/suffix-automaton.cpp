@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_STRING_SUFFIX_AUTOMATON_CPP
+#define OTOMACHI_STRING_SUFFIX_AUTOMATON_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,7 +8,7 @@
 //
 ////////////////////////////////////////////////////////////////
 // 默认小写字母。数字串可用 DenseSAM<10,'0'>，连续字节可用 DenseSAM<256,0>。
-// 旧字符串接口保留前导空格。状态号从 0 开始，转移表按字符集大小分配。
+// 默认首位空格占位，off=0 直接传原串。状态号不受 off 影响。
 template<int Sigma=26,int First='a'>
 struct DenseSAM{
 	static_assert(Sigma>0&&First>=0&&First+Sigma<=256);
@@ -90,8 +93,10 @@ struct DenseSAM{
 		return cur;
 	}
 
-	// 在自动机上匹配普通 0-based 文本，返回最长公共子串长度。
-	int longest_common_substring(string_view text) const{
+	// 匹配时默认直接传原串。文本带前导占位符时传 off=1。
+	int longest_common_substring(string_view text,int off=0) const{
+		assert((off==0||off==1)&&text.size()>=size_t(off));
+		text.remove_prefix(off);
 		int u=0,matched=0,best=0;
 		for(char c:text){
 			int x=symbol(c);
@@ -133,15 +138,15 @@ struct DenseSAM{
 		for(int i=(int)q.size()-1;i>0;i--) siz[fail[q[i]]]+=siz[q[i]];
 	}
 
-	// 首位空格占位，用 O(n) 时间建后缀链接树并统计出现次数 siz。
-	// 每次追加 s[i] 后调用 f(i,u)，最后再汇总出现次数。
+	// 用 O(n) 时间建后缀链接树并统计出现次数 siz。
+	// 每次追加 s[i] 后调用 f(i,u)，回调下标从 off 开始。原串可写 build(s,f,true,0)。
 	template<typename F>
-	void build(string S,F &&f,bool keep_tree){
-		assert(!S.empty()&&S[0]==' '&&S.size()<(INT_MAX-1)/2);
-		set((int)S.size()-1);
+	void build(string S,F &&f,bool keep_tree,int off=1){
+		assert((off==0||(off==1&&!S.empty()&&S[0]==' '))&&S.size()<(INT_MAX-1)/2);
+		set((int)S.size()-off);
 		s=move(S);
-		n=(int)s.size()-1;
-		for(int i=1;i<=n;i++){
+		n=(int)s.size()-off;
+		for(int i=off;i<n+off;i++){
 			extend(s[i]);
 			siz[lst]=1;
 			f(i,lst);
@@ -163,19 +168,21 @@ struct DenseSAM{
 		}
 	}
 
-	template<typename F>
+	template<typename F,enable_if_t<is_invocable_v<F &,int &,int &>,int> = 0>
 	void build(string S,F &&f){
 		build(move(S),forward<F>(f),true);
 	}
 
 	// 只需要转移和出现次数时，跳过每个节点子数组的分配。此时 son 为空表，不调用 dfs。
-	void build_counts(string S){
-		build(move(S),[](int,int){},false);
+	void build_counts(string S,int off=1){
+		build(move(S),[](int,int){},false,off);
 	}
 
-	void build(string S){
-		build(move(S),[](int,int){});
+	void build(string S,int off=1){
+		build(move(S),[](int,int){},true,off);
 	}
 };
 
 using SAM=DenseSAM<>;
+
+#endif

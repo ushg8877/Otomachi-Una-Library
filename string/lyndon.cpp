@@ -1,10 +1,13 @@
+#ifndef OTOMACHI_STRING_LYNDON_CPP
+#define OTOMACHI_STRING_LYNDON_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/string/lyndon.cpp
 //
 ////////////////////////////////////////////////////////////////
-// 首位空格占位，按从左到右的顺序返回从 1 编号的闭区间。
+// 默认首位空格占位，off=0 直接传原串。返回区间的两个端点都从 off 开始编号。
 // 各因子按字典序不增，时间 O(n)，额外空间 O(1)。
 vector<pair<int,int>> lyndon(string_view s,int off=1){
 	assert((off==0||off==1)&&s.size()>=size_t(off)&&s.size()<INT_MAX);
@@ -26,3 +29,5 @@ vector<pair<int,int>> lyndon(string_view s,int off=1){
 	}
 	return ans;
 }
+
+#endif

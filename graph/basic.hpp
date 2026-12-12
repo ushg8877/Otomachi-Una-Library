@@ -1,11 +1,11 @@
-#pragma once
-// Graph<> g(n) 建无向图，Graph<true> g(n) 建有向图。点与边均从 0 编号。
-// g.read_wedge(m) 默认将输入端点减一。g.add_edge(u,v,w) 直接传入点号。
+#ifndef OTOMACHI_GRAPH_BASIC_HPP
+#define OTOMACHI_GRAPH_BASIC_HPP
+
+// Graph<> g(n); g.read_wedge(m); auto d=g.bfs(1); auto order=g.dfs_forest().order;
+// 外层 Graph 只在接口处换算编号。GraphCore 统一从 0 存储，各算法直接共用邻接表。
 // 每条边在 edges 中只存一次，无向图的两条弧共享边号。改图请用建图接口。
-// auto d=g.bfs(0); auto order=g.dfs_forest().order;
-// 扩展按需包含。用 tools/assemble.py 拼接时，只保留所选模块的声明。
 template<bool Directed=false>
-struct Graph{
+struct GraphCore{
 	using Weight=long long;
 	static constexpr Weight INF=LLONG_MAX,NEG_INF=LLONG_MIN;
 
@@ -24,7 +24,7 @@ struct Graph{
 	vector<vector<Arc>> adj;
 	vector<int> indegree;
 
-	explicit Graph(int size=0){resize(size);}
+	explicit GraphCore(int size=0){resize(size);}
 
 	void resize(int size){
 		assert(size>=0);
@@ -119,7 +119,7 @@ public:
 	// 最短路。无权距离不可达为 -1；带权距离用 INF / NEG_INF 表示不可达 / 负无穷。
 	// 所有要返回的有限距离、生成树权重均须严格位于 (LLONG_MIN, LLONG_MAX)。
 	static Weight finite(__int128 x){
-		if(x<=NEG_INF||x>=INF) throw overflow_error("Graph weight out of range");
+		if(x<=NEG_INF||x>=INF) throw overflow_error("GraphCore weight out of range");
 		return (Weight)x;
 	}
 
@@ -234,9 +234,9 @@ public:
 	// 扩展 graph/transform.hpp
 	void read_matrix(Weight no_edge=0,istream &in=cin);
 	void read_grid(int h,int w,int dirs=4,char wall='#',istream &in=cin);
-	Graph reverse() const;
-	Graph<false> to_undirected() const;
-	Graph complement() const;
+	GraphCore reverse() const;
+	GraphCore<false> to_undirected() const;
+	GraphCore complement() const;
 
 	// 扩展 graph/topo.hpp
 	vector<int> kahn(int order) const;
@@ -267,7 +267,7 @@ public:
 	vector<vector<Weight>> floyd() const;
 	optional<vector<Weight>> diff_constraints() const;
 	optional<vector<vector<Weight>>> johnson() const;
-	optional<Graph<true>> shortest_path_dag(int s) const;
+	optional<GraphCore<true>> shortest_path_dag(int s) const;
 	optional<Weight> min_cycle() const;
 	vector<Weight> k_shortest_paths(int s,int t,int k) const;
 
@@ -301,7 +301,7 @@ public:
 	// 扩展 graph/connectivity/scc.hpp
 	vector<int> scc() const;
 	bool is_connected(bool strong=false) const;
-	Graph<true> condense_scc() const;
+	GraphCore<true> condense_scc() const;
 	void add_clause(int a,int b);
 	optional<vector<int>> two_sat() const;
 	bool is_forest() const;
@@ -324,8 +324,8 @@ public:
 	bool is_biconnected() const;
 	bool is_edge_biconnected() const;
 	vector<int> ebcc() const;
-	Graph<false> condense_ebcc() const;
-	Graph<false> build_block_cut_tree() const;
+	GraphCore<false> condense_ebcc() const;
+	GraphCore<false> build_block_cut_tree() const;
 	optional<vector<vector<int>>> ear_decomposition() const;
 
 	// 扩展 graph/connectivity/dominator.hpp
@@ -371,7 +371,7 @@ public:
 	    int s,int t,const vector<long long> &cost,long long limit=LLONG_MAX) const;
 
 	// 扩展 graph/flow/cut.hpp
-	Graph<false> gomory_hu_tree() const;
+	GraphCore<false> gomory_hu_tree() const;
 	pair<long long,vector<char>> global_min_cut() const;
 
 	// 扩展 graph/matching/bipartite.hpp
@@ -396,3 +396,215 @@ public:
 	vector<int> max_independent_set() const;
 	// 扩展结束
 };
+
+
+// Graph<> g(n) 的点、边从 1 开始，Graph<true,0> g(n) 建从 0 开始的有向图。
+// g.add_edge(u,v,w); for(auto [v,id,w]:g[u]) ...; auto e=g.edge(id);
+// 按点查询的结果可直接取 d[u]；路径、边表、费用和流量数组按顺序紧凑存储。
+// 底层 adj、edges、indegree 始终从 0 存储，便于直接交给其他数组算法。
+template<bool Directed=false,int Base=1>
+struct Graph:GraphCore<Directed>{
+	static_assert(Base==0||Base==1);
+	static constexpr int base=Base;
+	using Core=GraphCore<Directed>;
+	using typename Core::Arc;
+	using typename Core::Edge;
+	using typename Core::Weight;
+	using Core::Core;
+	Graph(Core &&g):Core(move(g)){}
+
+	// 不复制邻接表。解引用时只平移两个编号，边权不变。
+	struct Neighbors{
+		const vector<Arc> &a;
+		struct Iterator{
+			typename vector<Arc>::const_iterator it;
+			Arc operator*() const{return {it->to+Base,it->id+Base,it->w};}
+			Iterator &operator++(){++it;return *this;}
+			bool operator!=(const Iterator &o) const{return it!=o.it;}
+		};
+		Iterator begin() const{return {a.begin()};}
+		Iterator end() const{return {a.end()};}
+		int size() const{return (int)a.size();}
+		Arc operator[](int i) const{return *Iterator{a.begin()+i};}
+	};
+
+	int size() const{return this->n+Base;}
+	Neighbors operator[](int u) const{return {this->adj[u-Base]};}
+	Edge edge(int id) const{
+		auto e=this->edges[id-Base];
+		return {e.u+Base,e.v+Base,e.w};
+	}
+
+	int add_edge(int u,int v,Weight w=1){return Core::add_edge(u-Base,v-Base,w)+Base;}
+	int out_deg(int u) const{return Core::out_deg(u-Base);}
+	int in_deg(int u) const{return Core::in_deg(u-Base);}
+	int deg(int u) const{return Core::deg(u-Base);}
+
+	// off 是输入的起点，缺省与当前图一致。
+	void read_edge(int m,int off=Base,istream &in=cin){Core::read_edge(m,off,in);}
+	void read_wedge(int m,int off=Base,istream &in=cin){Core::read_wedge(m,off,in);}
+	void read_fa(int off=Base,istream &in=cin){Core::read_fa(off,in);}
+	void read_wfa(int off=Base,istream &in=cin){Core::read_wfa(off,in);}
+
+private:
+	static int raw(int u){return u<0?u:u-Base;}
+	static void shift(vector<int> &a){
+		if constexpr(Base)
+			for(int &x:a)
+				if(x>=0) ++x;
+	}
+	static vector<int> labels(vector<int> a){
+		shift(a);
+		return a;
+	}
+
+	template<class T>
+	static void pad(vector<T> &a){
+		if constexpr(Base)
+			if(!a.empty()) a.insert(a.begin(),T{});
+	}
+
+	template<class T>
+	static vector<T> table(vector<T> a){
+		pad(a);
+		return a;
+	}
+
+	static vector<int> label_table(vector<int> a){
+		shift(a);
+		pad(a);
+		return a;
+	}
+
+public:
+	auto bfs(int s) const{return table(Core::bfs(s-Base));}
+	auto multi_bfs(const vector<int> &sources) const{
+		if constexpr(!Base) return Core::multi_bfs(sources);
+		auto v=sources;
+		for(int &x:v) x-=Base;
+		return table(Core::multi_bfs(v));
+	}
+	auto connected_components() const{return label_table(Core::connected_components());}
+	auto dfs_forest(int start=-1) const{
+		auto d=Core::dfs_forest(raw(start));
+		shift(d.order);
+		shift(d.finish);
+		shift(d.parent);
+		shift(d.parent_edge);
+		pad(d.parent);
+		pad(d.parent_edge);
+		pad(d.tin);
+		pad(d.end);
+		return d;
+	}
+
+	// 扩展 graph/transform.hpp
+	auto reverse() const{return Graph<Directed,Base>(Core::reverse());}
+	auto to_undirected() const{return Graph<false,Base>(Core::to_undirected());}
+	auto complement() const{return Graph<Directed,Base>(Core::complement());}
+
+	// 扩展 graph/topo.hpp
+	auto kahn(int order) const{return labels(Core::kahn(order));}
+	auto topo_sort() const{return labels(Core::topo_sort());}
+	auto lex_min_topo_sort() const{return labels(Core::lex_min_topo_sort());}
+	auto lex_max_topo_sort() const{return labels(Core::lex_max_topo_sort());}
+
+	// 扩展 graph/paths/dijkstra.hpp
+	auto zero_one_bfs(int s) const{return table(Core::zero_one_bfs(s-Base));}
+	auto dijkstra(int s) const{return table(Core::dijkstra(s-Base));}
+	auto dijkstra_paths(int s,int skip=-1) const;
+
+	// 扩展 graph/paths/shortest.hpp
+	auto bellman_ford(int s) const;
+	auto spfa(int s) const;
+	auto weighted_paths(int s) const;
+	auto get_path(int s,int t) const{return labels(Core::get_path(s-Base,t-Base));}
+	auto floyd() const;
+	auto johnson() const;
+	auto diff_constraints() const;
+	auto shortest_path_dag(int s) const{return optional<Graph<true,Base>>(Core::shortest_path_dag(s-Base));}
+	auto k_shortest_paths(int s,int t,int k) const{return Core::k_shortest_paths(s-Base,t-Base,k);}
+
+	// 扩展 graph/mst/forest.hpp
+	auto edge_order() const{return labels(Core::edge_order());}
+	auto mst_kruskal() const;
+	auto mst_prim() const;
+	auto mst_boruvka() const;
+
+	// 扩展 graph/mst/extra.hpp
+	auto kruskal_rebuild_tree() const;
+
+	// 扩展 graph/mst/arborescence.hpp
+	auto directed_mst(int root) const;
+
+	// 扩展 graph/mst/steiner.hpp
+	auto steiner_tree(vector<int> terminals) const;
+
+	// 扩展 graph/paths/trails.hpp
+	auto euler_path(bool circuit=false) const{return labels(Core::euler_path(circuit));}
+	auto hamilton_path(bool circuit=false) const{return labels(Core::hamilton_path(circuit));}
+	auto euler_circuit() const{return labels(Core::euler_circuit());}
+
+	// 扩展 graph/connectivity/scc.hpp
+	auto scc() const{return label_table(Core::scc());}
+	auto condense_scc() const{return Graph<true,Base>(Core::condense_scc());}
+	auto add_clause(int a,int b){Core::add_clause(a-Base,b-Base);}
+	auto two_sat() const;
+	auto find_cycle() const{return labels(Core::find_cycle());}
+
+	// 扩展 graph/connectivity/bipartite.hpp
+	auto bipartition() const;
+	auto get_bipartite_color() const{return table(Core::get_bipartite_color());}
+	auto find_odd_cycle() const{return labels(Core::find_odd_cycle());}
+
+	// 扩展 graph/connectivity/lowlink.hpp
+	auto low_link(bool collect_blocks=true) const;
+	auto bridges() const{return labels(Core::bridges());}
+	auto articulation_points() const{return labels(Core::articulation_points());}
+	auto vbcc() const{return low_link().blocks;}
+	auto ebcc() const{return label_table(Core::ebcc());}
+	auto condense_ebcc() const{return Graph<false,Base>(Core::condense_ebcc());}
+	auto build_block_cut_tree() const{return Graph<false,Base>(Core::build_block_cut_tree());}
+	auto ear_decomposition() const;
+
+	// 扩展 graph/connectivity/dominator.hpp
+	auto build_dominator_tree(int s) const{return label_table(Core::build_dominator_tree(s-Base));}
+
+	// 扩展 graph/special.hpp
+	auto simple_neighbors() const;
+	auto chordal_peo() const;
+	auto decompose_functional_graph() const;
+	auto transitive_closure() const;
+
+	// 扩展 graph/flow/max-flow.hpp
+	auto max_flow(int s,int t) const{return Core::max_flow(s-Base,t-Base);}
+	auto min_cut(int s,int t) const;
+
+	// 扩展 graph/flow/cost-flow.hpp
+	auto bounded_max_flow(int s,int t,const vector<long long> &lower) const;
+	auto bounded_min_flow(int s,int t,const vector<long long> &lower) const;
+	auto min_cost_slope(int s,int t,const vector<long long> &cost,long long limit=LLONG_MAX) const;
+	auto min_cost_max_flow(int s,int t,const vector<long long> &cost,long long limit=LLONG_MAX) const;
+
+	// 扩展 graph/flow/cut.hpp
+	auto gomory_hu_tree() const{return Graph<false,Base>(Core::gomory_hu_tree());}
+	auto global_min_cut() const;
+
+	// 扩展 graph/matching/bipartite.hpp
+	auto matching_colors() const{return table(Core::matching_colors());}
+	auto bipartite_matching() const{return label_table(Core::bipartite_matching());}
+	auto bipartite_min_vertex_cover() const{return labels(Core::bipartite_min_vertex_cover());}
+	auto bipartite_max_independent_set() const{return labels(Core::bipartite_max_independent_set());}
+	auto km_matching() const;
+
+	// 扩展 graph/matching/blossom.hpp
+	auto general_matching() const{return label_table(Core::general_matching());}
+	auto general_weighted_matching() const;
+
+	// 扩展 graph/matching/clique.hpp
+	auto max_clique() const{return labels(Core::max_clique());}
+	auto max_independent_set() const{return labels(Core::max_independent_set());}
+	// 扩展结束
+};
+
+#endif

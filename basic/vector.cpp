@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_BASIC_VECTOR_CPP
+#define OTOMACHI_BASIC_VECTOR_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -250,9 +253,11 @@ vector<T> vreverse(vector<T> a){
 	return a;
 }
 
-// 复制从 0 编号的闭区间 [l,r]，时间 O(r-l+1)。
+// 从紧凑数组复制闭区间 [l,r]。vslice(a,1,3,1) 取前三项，时间 O(r-l+1)。
 template<typename T>
-vector<T> vslice(const vector<T> &a,size_t l,size_t r){
-	assert(l<=r&&r<a.size());
-	return vector<T>(a.begin()+l,a.begin()+r+1);
+vector<T> vslice(const vector<T> &a,size_t l,size_t r,size_t base=0){
+	assert(base<=1&&base<=l&&l<=r&&r-base<a.size());
+	return vector<T>(a.begin()+(l-base),a.begin()+(r-base+1));
 }
+
+#endif

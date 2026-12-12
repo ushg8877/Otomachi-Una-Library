@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_POLYNOMIAL_FWT_CPP
+#define OTOMACHI_POLYNOMIAL_FWT_CPP
+
 //////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -116,3 +119,5 @@ vector<T> conv_xor(vector<T> a,vector<T> b){
 }
 
 // 整数中间值必须能用 T 表示。模整数的异或卷积要求 2 可逆。
+
+#endif

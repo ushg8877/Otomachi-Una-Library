@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_SPRAGUE_GRUNDY_CPP
+#define OTOMACHI_MATH_SPRAGUE_GRUNDY_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -109,3 +112,5 @@ public:
 
 using SG_Game=SGTable<string>;
 // 仅适用于有向无环图。双方可选操作相同，不能操作者负。
+
+#endif

@@ -1,9 +1,16 @@
+#ifndef OTOMACHI_POLYNOMIAL_MTT_FAST_CPP
+#define OTOMACHI_POLYNOMIAL_MTT_FAST_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/mtt-fast.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 运行需 AVX2 和 FMA。MinGW GCC 14.1 请用 -O2，-O0 下向量临时量可能未按 32 字节对齐。
+// mtt_fast::mint::setM(1000000007); 更换模数后需重新构造系数。
+// mtt_fast::poly f{1,2},g{3,4}; auto h=f*g;
+namespace mtt_fast{
 template<unsigned _M>
 struct ModInt{
 	static_assert(_M==0||(1<_M&&_M<=INT_MAX));
@@ -204,7 +211,7 @@ void ModInt<_M>::setM(unsigned m){
 	NEG_INV_M=-1ULL/m;
 	fac.assign(1,1);
 	ifac.assign(1,1);
-	::iv={0,1};
+	mtt_fast::iv={0,1};
 }
 
 // 预处理阶乘到 n，要求 gcd(n!,MOD)=1。
@@ -1079,5 +1086,34 @@ poly prod(vector<poly> factors){
 	return move(result);
 }
 
-// 先调用 mint::setM(mod)，需 AVX2、FMA 和 <immintrin.h>。
 // FFT 存在舍入风险，需要精确卷积时使用 mtt_exact(f,g)。
+} // 命名空间 mtt_fast
+
+// 同名短写归最先粘贴的版本。混用时用 mtt_fast:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using mtt_fast::coef,mtt_fast::kth,mtt_fast::pow_trunc,mtt_fast::prod;
+using mtt_fast::diff,mtt_fast::integ,mtt_fast::ln,mtt_fast::exp,mtt_fast::FFT_MAX;
+using mtt_fast::MTTFFT,mtt_fast::mtt_exact;
+using mtt_fast::MTTNTT,mtt_fast::convolution;
+using mtt_fast::poly,mtt_fast::Poly;
+using mtt_fast::PolyGCD,mtt_fast::bm,mtt_fast::eval,mtt_fast::eval_deriv;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using mtt_fast::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using mtt_fast::mint,mtt_fast::MOD,mtt_fast::fac,mtt_fast::ifac,mtt_fast::iv,mtt_fast::C,mtt_fast::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using mtt_fast::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using mtt_fast::inv;
+#endif
+
+#endif

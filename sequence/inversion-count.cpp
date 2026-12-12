@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_SEQUENCE_INVERSION_COUNT_CPP
+#define OTOMACHI_SEQUENCE_INVERSION_COUNT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -54,3 +57,5 @@ ll inv_count(vector<T> a,Compare before={}){
 	};
 	return solve(solve,0,a.size());
 }
+
+#endif

@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_ALGORITHM_MERGE_INTERVALS_CPP
+#define OTOMACHI_ALGORITHM_MERGE_INTERVALS_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -22,3 +25,5 @@ vector<pair<T,T>> merge_intervals(vector<pair<T,T>> a,Gap gap={}){
 	a.resize(n);
 	return a;
 }
+
+#endif

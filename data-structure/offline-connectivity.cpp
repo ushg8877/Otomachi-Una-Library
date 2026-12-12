@@ -1,11 +1,16 @@
-// 从 0 编号的无向图，允许自环、平行边和交错删除。每次删除仅移除一份。
+#ifndef OTOMACHI_DATA_STRUCTURE_OFFLINE_CONNECTIVITY_CPP
+#define OTOMACHI_DATA_STRUCTURE_OFFLINE_CONNECTIVITY_CPP
+
+// 默认从 0 编号的无向图，允许自环、平行边和交错删除。每次删除仅移除一份。
 // cp::OfflineDynamicConnectivity g(3);
 // g.add(0,1); int a=g.query(0,1); g.remove(1,0); int b=g.query(0,1);
 // auto ans=g.solve(); // ans[a]==true, ans[b]==false
 namespace cp{
 // 只记录成功合并，按大小合并而不压缩路径。find/merge O(log n)，撤销一次合并 O(1)。
 // cp::RollbackDSU d(3); int t=d.snapshot(); d.merge(1,2); d.rollback(t);
-class RollbackDSU{
+template<int Base=0>
+class RollbackDSUBase{
+	static_assert(Base==0||Base==1);
 	std::vector<int> parent;
 
 	struct Change{
@@ -15,25 +20,26 @@ class RollbackDSU{
 	std::vector<Change> history;
 
 public:
-	explicit RollbackDSU(int n):parent(n,-1){}
+	explicit RollbackDSUBase(int n):parent(n,-1){}
 
 	int find(int u) const{
+		u-=Base;
 		assert(0<=u&&u<int(parent.size()));
 		while(parent[u]>=0) u=parent[u];
-		return u;
+		return u+Base;
 	}
 
 	bool same(int u,int v) const{return find(u)==find(v);}
 
-	int size(int u) const{return -parent[find(u)];}
+	int size(int u) const{return -parent[find(u)-Base];}
 
 	int components() const{return int(parent.size()-history.size());}
 
 	int snapshot() const{return int(history.size());}
 
 	bool merge(int u,int v){
-		u=find(u);
-		v=find(v);
+		u=find(u)-Base;
+		v=find(v)-Base;
 		if(u==v) return false;
 		if(parent[u]>parent[v]) std::swap(u,v);
 		history.push_back({v,parent[v]});
@@ -53,9 +59,14 @@ public:
 	}
 };
 
+using RollbackDSU=RollbackDSUBase<0>;
+
+// OfflineDynamicConnectivityBase<1> 的点和询问均从 1 编号，solve() 返回值的第 0 项留空。
 // 时间轴只记录询问。q 次查询、m 段有效边的求解耗时 O((m log(q+1)+q) log(n+1))。
 // solve() 可重复调用，solve(visit) 还允许在每个询问访问只读并查集。
-class OfflineDynamicConnectivity{
+template<int Base=0>
+class OfflineDynamicConnectivityBase{
+	static_assert(Base==0||Base==1);
 	using Edge=std::pair<int,int>;
 
 	struct Active{
@@ -73,7 +84,7 @@ class OfflineDynamicConnectivity{
 	std::vector<Edge> queries;
 
 	void check(int u,int v) const{
-		assert(0<=u&&u<n&&0<=v&&v<n);
+		assert(Base<=u&&u-Base<n&&Base<=v&&v-Base<n);
 		(void)u;
 		(void)v;
 	}
@@ -84,7 +95,7 @@ class OfflineDynamicConnectivity{
 	}
 
 public:
-	explicit OfflineDynamicConnectivity(int n):n(n){assert(n>=0);}
+	explicit OfflineDynamicConnectivityBase(int n):n(n){assert(n>=0);}
 
 	void add(int u,int v){
 		auto &e=active[edge(u,v)];
@@ -109,7 +120,7 @@ public:
 		assert(queries.size()<INT_MAX);
 		check(u,v);
 		queries.emplace_back(u,v);
-		return int(queries.size())-1;
+		return int(queries.size())-1+Base;
 	}
 
 	template<class Visit>
@@ -136,7 +147,7 @@ public:
 		std::partial_sum(offset.begin(),offset.end(),offset.begin());
 		std::vector<Edge> edges(offset.back());
 		distribute([&](std::size_t i,Edge e){edges[offset[i]++]=e;});
-		RollbackDSU dsu(n);
+		RollbackDSUBase<Base> dsu(n);
 		auto dfs=[&](auto &&self,std::size_t i) -> void{
 			// 离开节点时回到父节点的状态，兄弟区间互不影响。
 			int old=dsu.snapshot();
@@ -148,7 +159,7 @@ public:
 			} else if(i-base<queries.size()){
 				int t=int(i-base);
 				auto [u,v]=queries[t];
-				visit(t,u,v,std::as_const(dsu));
+				visit(t+Base,u,v,std::as_const(dsu));
 			}
 			dsu.rollback(old);
 		};
@@ -156,9 +167,12 @@ public:
 	}
 
 	std::vector<bool> solve() const{
-		std::vector<bool> result(queries.size());
-		solve([&](int t,int u,int v,const RollbackDSU &dsu){result[t]=dsu.same(u,v);});
+		std::vector<bool> result(queries.size()+Base);
+		solve([&](int t,int u,int v,const RollbackDSUBase<Base> &dsu){result[t]=dsu.same(u,v);});
 		return result;
 	}
 };
+using OfflineDynamicConnectivity=OfflineDynamicConnectivityBase<0>;
 } // 命名空间 cp
+
+#endif

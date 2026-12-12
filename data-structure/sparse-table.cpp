@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_SPARSE_TABLE_CPP
+#define OTOMACHI_DATA_STRUCTURE_SPARSE_TABLE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -54,3 +57,5 @@ struct ST_table{
 
 // 模板结束 data-structure/sparse-table.cpp
 /////////////////////////
+
+#endif

@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_STRING_AHO_CORASICK_CPP
+#define OTOMACHI_STRING_AHO_CORASICK_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,7 +8,7 @@
 //
 ////////////////////////////////////////////////////////////////
 // 默认小写字母。数字串可用 DenseAC<10,'0'>，连续字节可用 DenseAC<256,0>。
-// 旧字符串接口保留前导空格。状态号从 0 开始，转移表按字符集大小分配。
+// 默认首位空格占位，off=0 直接传原串。状态号不受 off 影响。
 template<int Sigma=26,int First='a'>
 struct DenseAC{
 	static_assert(Sigma>0&&First>=0&&First+Sigma<=256);
@@ -41,11 +44,11 @@ struct DenseAC{
 		return ++tot;
 	}
 
-	// 模式串以空格占位，字符须在指定字符集内。保存返回的编号以便查询。
-	int insert(const string &s){
-		assert(!built&&!s.empty()&&s[0]==' '&&s.size()<INT_MAX);
+	// 字符须在指定字符集内。保存返回的编号以便查询。
+	int insert(const string &s,int off=1){
+		assert(!built&&(off==0||(off==1&&!s.empty()&&s[0]==' '))&&s.size()<INT_MAX);
 		int u=0;
-		int i=1;
+		int i=off;
 		for(;i<int(s.size());++i){
 			int v=ch[u][symbol(s[i])];
 			if(!v) break;
@@ -88,13 +91,12 @@ struct DenseAC{
 		return ch[u][symbol(c)];
 	}
 
-	vector<ll> count(const string &s) const{
-		assert(built&&!s.empty()&&s[0]==' '&&s.size()<INT_MAX);
+	vector<ll> count(const string &s,int off=1) const{
+		assert(built&&(off==0||(off==1&&!s.empty()&&s[0]==' '))&&s.size()<INT_MAX);
 		vector<ll> cnt(tot+1);
 		cnt[0]=1;
 		int u=0;
-		for(int i=1;i<(int)s.size();i++){
-
+		for(int i=off;i<(int)s.size();i++){
 			u=ch[u][symbol(s[i])];
 			cnt[u]++;
 		}
@@ -105,3 +107,5 @@ struct DenseAC{
 
 using AC=DenseAC<>;
 // 请先插入全部模式串，再调用 build()。
+
+#endif

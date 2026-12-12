@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_SEQUENCE_MAX_SUBARRAY_CPP
+#define OTOMACHI_SEQUENCE_MAX_SUBARRAY_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -17,3 +20,5 @@ U max_subarray(const vector<T> &a){
 	}
 	return ans;
 }
+
+#endif

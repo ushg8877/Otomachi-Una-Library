@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_SIMPLEX_CPP
+#define OTOMACHI_MATH_SIMPLEX_CPP
+
 // 两阶段单纯形。最大化 c*x，约束为 A*x<=b 且 x>=0，所有参数按行存放。
 // 最优时返回目标值与一组解。最坏迭代次数为指数级，每次换基 O(mn)。
 // 例：BasicSimplex<double>::solve({{1}}, {2}, {1}) 的最优值为 2。
@@ -85,3 +88,5 @@ struct BasicSimplex{
 };
 
 using Simplex=BasicSimplex<long double>;
+
+#endif

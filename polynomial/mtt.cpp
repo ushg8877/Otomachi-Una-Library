@@ -1,9 +1,15 @@
+#ifndef OTOMACHI_POLYNOMIAL_MTT_CPP
+#define OTOMACHI_POLYNOMIAL_MTT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/mtt.cpp
 //
 ////////////////////////////////////////////////////////////////
+// mtt::mint::setM(1000000007); 更换模数后需重新构造系数。
+// mtt::poly f{1,2},g{3,4}; auto h=f*g;
+namespace mtt{
 template<unsigned _M>
 struct ModInt{
 	static_assert(_M==0||(1<_M&&_M<=INT_MAX));
@@ -204,7 +210,7 @@ void ModInt<_M>::setM(unsigned m){
 	NEG_INV_M=-1ULL/m;
 	fac.assign(1,1);
 	ifac.assign(1,1);
-	::iv={0,1};
+	mtt::iv={0,1};
 }
 
 // 预处理阶乘到 n，要求 gcd(n!,MOD)=1。
@@ -813,5 +819,32 @@ poly prod(vector<poly> factors){
 		for(T &x:result) x*=scale;
 	return move(result);
 }
+} // 命名空间 mtt
 
-// 构造元素前先调用 mint::setM(mod)，更换模数后旧值失效。
+// 同名短写归最先粘贴的版本。混用时用 mtt:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using mtt::coef,mtt::kth,mtt::pow_trunc,mtt::prod;
+using mtt::diff,mtt::integ,mtt::ln,mtt::exp,mtt::FFT_MAX;
+using mtt::MTTNTT,mtt::convolution;
+using mtt::poly,mtt::Poly;
+using mtt::PolyGCD,mtt::bm,mtt::eval,mtt::eval_deriv;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using mtt::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using mtt::mint,mtt::MOD,mtt::fac,mtt::ifac,mtt::iv,mtt::C,mtt::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using mtt::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using mtt::inv;
+#endif
+
+#endif

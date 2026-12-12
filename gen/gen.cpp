@@ -1,24 +1,138 @@
-////////////////////////////////////////////////////////////////
-//
-// https://github.com/ushg8877/Otomachi-Una-Library
-// blob/main/gen/gen.cpp
-//
-////////////////////////////////////////////////////////////////
-// 编译：g++ -std=c++17 -O2 gen.cpp -o gen
-// 运行：gen.exe 42 > sample.in （42 为可选的随机种子）。
-// 按题目修改文件末尾的 generate()。导出单文件可用 python tools/assemble.py gen/gen.cpp -o gen.cpp。
-#ifndef OTOMACHI_UNA_DATA_GENERATOR_CPP
-#define OTOMACHI_UNA_DATA_GENERATOR_CPP
+// 已内嵌 gen/gen.h
 #include<bits/stdc++.h>
 
-#include "basic.hpp"
+#ifndef OTOMACHI_GEN_BASIC_HPP
+#define OTOMACHI_GEN_BASIC_HPP
 
-inline std::vector<int> gen_perm(int n){
-	assert(n>=0&&n<INT_MAX);
+// 只用随机数、抽样和洗牌时包含本文件。完整生成器见 gen.cpp。
+using ll=long long;
+using ull=unsigned long long;
+
+struct Random{
+	std::mt19937_64 rng;
+
+	Random(ull seed=std::chrono::steady_clock::now().time_since_epoch().count()){set(seed);}
+
+	void set(ull seed){rng.seed(seed);}
+
+	// 生成完整 64 位随机数，或在闭区间 [l,r] 中均匀取整数。
+	ull operator()(){return rng();}
+
+	ll operator()(ll l,ll r){
+		assert(l<=r);
+		return std::uniform_int_distribution<ll>(l,r)(rng);
+	}
+
+	double real(double l=0,double r=1){
+		assert(std::isfinite(l)&&std::isfinite(r)&&l<r&&std::isfinite(r-l));
+		double x=std::uniform_real_distribution<double>(l,r)(rng);
+		return std::min(x,std::nextafter(r,l));
+	}
+
+	template<typename T>
+	void shuffle(T &a){
+		std::shuffle(a.begin(),a.end(),rng);
+	}
+
+	// 从非空容器随机取一个值，也支持临时容器。
+	template<class Range>
+	auto choice(const Range &a){
+		assert(!a.empty());
+		return typename Range::value_type(a[(*this)(0,(ll)a.size()-1)]);
+	}
+
+	// 只对每个位置调用一次 make(i)。回调下标从 base 开始，返回长度为 n 的紧凑数组。
+	template<class Make>
+	auto array(int n,Make &&make,int base=0){
+		assert(n>=0&&(base==0||base==1));
+		using T=std::decay_t<decltype(make(0))>;
+		std::vector<T> a;
+		a.reserve(n);
+		for(int i=0;i<n;++i) a.emplace_back(make(i+base));
+		return a;
+	}
+
+	// 等概率无放回抽取有序样本，期望时间和空间均为 O(n)。
+	std::vector<ull> sample(int n,ull m){
+		assert(n>=0&&(ull)n<=m);
+		std::vector<ull> a;
+		a.reserve(n);
+		auto draw=[&](auto mark){
+			for(int k=0;k<n;++k){
+				ull i=m-n+k;
+				ull x=std::uniform_int_distribution<ull>(0,i)(rng);
+				if(!mark(x)){
+					mark(i);
+					x=i;
+				}
+				a.push_back(x);
+			}
+		};
+		ull words=m/64+(m%64!=0);
+		if(words<=(ull)n){
+			std::vector<ull> used(words);
+			draw([&](ull x){
+				ull &v=used[x>>6],bit=1ULL<<(x&63);
+				bool fresh=!(v&bit);
+				v|=bit;
+				return fresh;
+			});
+		} else{
+			// 稀疏抽样的键都小于 m，用 m 标记空槽。线性探测省去逐节点分配。
+			size_t cap=1;
+			while(cap<2ULL*n) cap*=2;
+			std::vector<ull> used(cap,m);
+			draw([&](ull x){
+				size_t i=((x^(x>>32))*0x9e3779b97f4a7c15ULL)&(cap-1);
+				while(used[i]!=m){
+					if(used[i]==x) return false;
+					i=(i+1)&(cap-1);
+				}
+				used[i]=x;
+				return true;
+			});
+		}
+		shuffle(a);
+		return a;
+	}
+
+	// 区间中至多有 2^64-1 个整数。
+	std::vector<ll> sample(int n,ll l,ll r){
+		assert(l<=r);
+		__int128 m=(__int128)r-l+1;
+		assert(m<=ULLONG_MAX);
+		auto a=sample(n,(ull)m);
+		std::vector<ll> b;
+		b.reserve(n);
+		for(ull x:a) b.push_back((ll)((__int128)l+x));
+		return b;
+	}
+};
+
+inline Random rnd;
+
+#endif
+
+#ifndef OTOMACHI_GEN_GEN_H
+#define OTOMACHI_GEN_GEN_H
+
+// 随机数和数据生成函数。独立运行的示例见 gen.cpp。
+// 点号和排列值默认从 1 开始，最后传 base=0 可改为从 0 开始，结果向量都不补空位。
+// 例如 gen_tree(n,0)、gen_graph(n,m,true,0)、gen_dag(n,m,false,0)。
+
+inline std::vector<int> gen_permutation(int n,int base=1){
+	assert(n>=0&&n<INT_MAX&&(base==0||base==1));
 	std::vector<int> a(n);
-	std::iota(a.begin(),a.end(),1);
+	std::iota(a.begin(),a.end(),base);
 	rnd.shuffle(a);
 	return a;
+}
+
+// gen_perm(左端点,右端点) 保留原有闭区间语义。长度为 n 的零起点排列写 gen_perm<0>(n)。
+template<int Base=1>
+inline std::vector<int> gen_perm(int n){
+	static_assert(Base==0||Base==1);
+	return gen_permutation(n,Base);
 }
 
 inline std::vector<int> gen_perm(int l,int r){
@@ -118,14 +232,15 @@ inline std::vector<std::pair<ll,ll>> gen_intervals(int n,ll l,ll r){
 	return a;
 }
 
-// 随机重排点号 1..n 和边的顺序，无向边还会随机交换端点。
-inline std::vector<std::pair<int,int>> gen_relabel(std::vector<std::pair<int,int>> e,int n,bool directed=false){
-	assert(n>=0&&n<INT_MAX);
-	std::vector<int> p(n+1);
+// 随机重排点号 [base,base+n) 和边的顺序，无向边还会随机交换端点。
+inline std::vector<std::pair<int,int>> gen_relabel(
+    std::vector<std::pair<int,int>> e,int n,bool directed=false,int base=1){
+	assert(n>=0&&n<INT_MAX&&(base==0||base==1));
+	std::vector<int> p(n+base);
 	std::iota(p.begin(),p.end(),0);
-	std::shuffle(p.begin()+1,p.end(),rnd.rng);
+	std::shuffle(p.begin()+base,p.end(),rnd.rng);
 	for(auto &[u,v]:e){
-		assert(1<=std::min(u,v)&&std::max(u,v)<=n);
+		assert(base<=std::min(u,v)&&std::max(u,v)<n+base);
 		u=p[u];
 		v=p[v];
 		if(!directed&&rnd(0,1)) std::swap(u,v);
@@ -135,17 +250,17 @@ inline std::vector<std::pair<int,int>> gen_relabel(std::vector<std::pair<int,int
 }
 
 // 均匀生成 Prüfer 序列，再用 O(n) 时间解码。
-inline std::vector<std::pair<int,int>> gen_tree(int n){
-	assert(1<=n&&n<INT_MAX);
+inline std::vector<std::pair<int,int>> gen_tree(int n,int base=1){
+	assert(1<=n&&n<INT_MAX&&(base==0||base==1));
 	std::vector<std::pair<int,int>> e;
 	e.reserve(n-1);
 	if(n==1) return e;
-	std::vector<int> a(n-2),deg(n+1,1);
+	std::vector<int> a(n-2),deg(n+base,1);
 	for(int &x:a){
-		x=rnd(1,n);
+		x=rnd(base,n+base-1);
 		deg[x]++;
 	}
-	int p=1;
+	int p=base;
 	while(deg[p]!=1) p++;
 	int u=p;
 	for(int v:a){
@@ -160,54 +275,55 @@ inline std::vector<std::pair<int,int>> gen_tree(int n){
 			u=p;
 		}
 	}
-	// 每次删去编号最小的叶子，点 n 必在最后一条边上。
-	e.push_back({u,n});
+	// 每次删去编号最小的叶子，最大编号点必在最后一条边上。
+	e.push_back({u,n+base-1});
 	for(auto &[x,y]:e)
 		if(rnd(0,1)) std::swap(x,y);
 	rnd.shuffle(e);
 	return e;
 }
 
-// 用外部策略选择父亲，要求 1 <= parent(v) < v。可选保留递增编号。
+// 用外部策略选择父亲，要求 base <= parent(v) < v。可选保留递增编号。
 template<class Parent>
-std::vector<std::pair<int,int>> gen_parent_tree(int n,Parent &&parent,bool relabel=true){
-	assert(1<=n&&n<INT_MAX);
+std::vector<std::pair<int,int>> gen_parent_tree(int n,Parent &&parent,bool relabel=true,int base=1){
+	assert(1<=n&&n<INT_MAX&&(base==0||base==1));
 	std::vector<std::pair<int,int>> edges;
 	edges.reserve(n-1);
-	for(int v=2;v<=n;++v){
+	for(int v=base+1;v<n+base;++v){
 		int u=parent(v);
-		assert(1<=u&&u<v);
+		assert(base<=u&&u<v);
 		edges.emplace_back(u,v);
 	}
-	if(relabel) return gen_relabel(std::move(edges),n);
+	if(relabel) return gen_relabel(std::move(edges),n,false,base);
 	return edges;
 }
 
-inline std::vector<std::pair<int,int>> gen_chain(int n){
-	return gen_parent_tree(n,[](int i){return i-1;});
+inline std::vector<std::pair<int,int>> gen_chain(int n,int base=1){
+	return gen_parent_tree(n,[](int i){return i-1;},true,base);
 }
 
-inline std::vector<std::pair<int,int>> gen_star(int n){
-	return gen_parent_tree(n,[](int){return 1;});
+inline std::vector<std::pair<int,int>> gen_star(int n,int base=1){
+	return gen_parent_tree(n,[base](int){return base;},true,base);
 }
 
-// 生成编号 1..n 的毛毛虫树，未指定主链长度时均匀选取。
-inline std::vector<std::pair<int,int>> gen_caterpillar(int n,int spine=0){
+// 生成毛毛虫树，未指定主链长度时均匀选取。
+inline std::vector<std::pair<int,int>> gen_caterpillar(int n,int spine=0,int base=1){
+	assert(base==0||base==1);
 	assert(1<=n&&n<INT_MAX&&0<=spine&&spine<=n);
 	if(!spine) spine=(int)rnd(1,n);
 	std::vector<std::pair<int,int>> e;
 	e.reserve(n-1);
-	for(int v=2;v<=spine;v++) e.push_back({v-1,v});
-	for(int v=spine+1;v<=n;v++) e.push_back({(int)rnd(1,spine),v});
-	return gen_relabel(std::move(e),n);
+	for(int v=base+1;v<spine+base;v++) e.push_back({v-1,v});
+	for(int v=spine+base;v<n+base;v++) e.push_back({(int)rnd(base,spine+base-1),v});
+	return gen_relabel(std::move(e),n,false,base);
 }
 
-inline std::vector<std::pair<int,int>> gen_binary_tree(int n){
-	assert(1<=n&&n<INT_MAX);
-	std::vector<int> deg(n+1),a{1};
+inline std::vector<std::pair<int,int>> gen_binary_tree(int n,int base=1){
+	assert(1<=n&&n<INT_MAX&&(base==0||base==1));
+	std::vector<int> deg(n+base),a{base};
 	std::vector<std::pair<int,int>> e;
 	e.reserve(n-1);
-	for(int u=2;u<=n;u++){
+	for(int u=base+1;u<n+base;u++){
 		int i=rnd(0,(int)a.size()-1),p=a[i];
 		e.push_back({p,u});
 		if(++deg[p]==2){
@@ -216,9 +332,9 @@ inline std::vector<std::pair<int,int>> gen_binary_tree(int n){
 		}
 		a.push_back(u);
 	}
-	std::vector<int> p(n+1);
+	std::vector<int> p(n+base);
 	std::iota(p.begin(),p.end(),0);
-	std::shuffle(p.begin()+2,p.end(),rnd.rng);
+	std::shuffle(p.begin()+base+1,p.end(),rnd.rng);
 	for(auto &[u,v]:e){
 		u=p[u];
 		v=p[v];
@@ -227,34 +343,37 @@ inline std::vector<std::pair<int,int>> gen_binary_tree(int n){
 	return e;
 }
 
-inline std::vector<std::pair<int,int>> gen_forest(int n,int m){
+inline std::vector<std::pair<int,int>> gen_forest(int n,int m,int base=1){
 	assert(n>=1&&0<=m&&m<n);
-	auto e=gen_tree(n);
+	auto e=gen_tree(n,base);
 	e.resize(m);
 	return e;
 }
 
-// 按较大端点给无序点对编号。
-inline ull gen_edge_id(int u,int v){
+// 按较大端点给无序点对编号。边的序号 x 始终从 0 开始，base 仅控制点号。
+inline ull gen_edge_id(int u,int v,int base=1){
+	assert((base==0||base==1)&&u>=base&&v>=base&&u!=v);
 	if(u>v) std::swap(u,v);
-	return (ull)(v-1)*(v-2)/2+u-1;
+	return (ull)(v-base)*(v-base-1)/2+u-base;
 }
 
-inline std::pair<int,int> gen_edge(ull x){
+inline std::pair<int,int> gen_edge(ull x,int base=1){
+	assert((base==0||base==1)&&x<(ull)INT_MAX*(INT_MAX-1)/2);
 	ll v=std::sqrt(2.L*x)+2;
 	while((ull)(v-1)*(v-2)/2>x) v--;
 	while((ull)v*(v-1)/2<=x) v++;
-	return {(int)(x-(ull)(v-1)*(v-2)/2+1),(int)v};
+	return {(int)(x-(ull)(v-1)*(v-2)/2)+base,int(v-1)+base};
 }
 
 // 先生成树再从补图中抽边，连通图的分布不均匀。
 // 期望时间 O(n log n+m log m)，稠密图也无需反复试边。
-inline std::vector<std::pair<int,int>> gen_graph(int n,int m,bool connected=true){
+inline std::vector<std::pair<int,int>> gen_graph(int n,int m,bool connected=true,int base=1){
+	assert(base==0||base==1);
 	assert(n>=1&&m>=0&&(ull)m<=(ull)n*(n-1)/2);
 	assert(!connected||m>=n-1);
 	std::vector<std::pair<int,int>> e;
 	if(connected){
-		e=gen_tree(n);
+		e=gen_tree(n,base);
 		if(m==n-1){
 			rnd.shuffle(e);
 			return e;
@@ -262,7 +381,7 @@ inline std::vector<std::pair<int,int>> gen_graph(int n,int m,bool connected=true
 	}
 	std::vector<ull> ban;
 	ban.reserve(e.size());
-	for(auto [u,v]:e) ban.push_back(gen_edge_id(u,v));
+	for(auto [u,v]:e) ban.push_back(gen_edge_id(u,v,base));
 	std::sort(ban.begin(),ban.end());
 	auto a=rnd.sample(m-(int)e.size(),(ull)n*(n-1)/2-ban.size());
 	std::sort(a.begin(),a.end());
@@ -274,7 +393,7 @@ inline std::vector<std::pair<int,int>> gen_graph(int n,int m,bool connected=true
 			p++;
 			x++;
 		}
-		auto [u,v]=gen_edge(x);
+		auto [u,v]=gen_edge(x,base);
 		if(rnd(0,1)) std::swap(u,v);
 		e.push_back({u,v});
 	}
@@ -282,41 +401,44 @@ inline std::vector<std::pair<int,int>> gen_graph(int n,int m,bool connected=true
 	return e;
 }
 
-inline std::vector<std::pair<int,int>> gen_digraph(int n,int m){
+inline std::vector<std::pair<int,int>> gen_digraph(int n,int m,int base=1){
+	assert(base==0||base==1);
 	assert(n>=1&&m>=0&&(ull)m<=(ull)n*(n-1));
 	auto a=rnd.sample(m,(ull)n*(n-1));
 	std::vector<std::pair<int,int>> e;
 	e.reserve(m);
 	for(ull x:a){
-		int u=x/(n-1)+1,v=x%(n-1)+1;
+		int u=x/(n-1)+base,v=x%(n-1)+base;
 		if(v>=u) v++;
 		e.push_back({u,v});
 	}
 	return e;
 }
 
-inline std::vector<std::pair<int,int>> gen_dag(int n,int m,bool connected=false){
-	auto e=gen_graph(n,m,connected);
+inline std::vector<std::pair<int,int>> gen_dag(int n,int m,bool connected=false,int base=1){
+	auto e=gen_graph(n,m,connected,base);
 	for(auto &[u,v]:e)
 		if(u>v) std::swap(u,v);
-	return gen_relabel(std::move(e),n,true);
+	return gen_relabel(std::move(e),n,true,base);
 }
 
-inline std::vector<std::pair<int,int>> gen_bipartite(int L,int R,int m){
+inline std::vector<std::pair<int,int>> gen_bipartite(int L,int R,int m,int base=1){
+	assert(base==0||base==1);
 	assert(L>=0&&R>=0&&m>=0&&(ull)m<=(ull)L*R);
 	auto a=rnd.sample(m,(ull)L*R);
 	std::vector<std::pair<int,int>> e;
 	e.reserve(m);
-	for(ull x:a) e.push_back({(int)(x/R)+1,(int)(x%R)+1});
+	for(ull x:a) e.push_back({(int)(x/R)+base,(int)(x%R)+base});
 	return e;
 }
 
 // 每次把一条桥或一个环接在已有的点上，每条边至多属于一个环。
 // 时间 O(n+m)，各种仙人掌的生成概率不一定相同。
-inline std::vector<std::pair<int,int>> gen_cactus(int n,int m){
+inline std::vector<std::pair<int,int>> gen_cactus(int n,int m,int base=1){
+	assert((base==0||base==1)&&n<INT_MAX);
 	assert(n>=1&&m>=n-1&&(ll)m<=n-1ll+(n-1)/2);
 	int k=m-n+1;
-	if(!k) return gen_tree(n);
+	if(!k) return gen_tree(n,base);
 	std::vector<int> a(k,2);
 	int cnt=0;
 	for(int i=0;i<n-1-2*k;i++){
@@ -330,17 +452,17 @@ inline std::vector<std::pair<int,int>> gen_cactus(int n,int m){
 	rnd.shuffle(a);
 	std::vector<std::pair<int,int>> e;
 	e.reserve(m);
-	int tot=1;
+	int tot=base;
 	for(int len:a){
-		int p=rnd(1,tot),u=p;
+		int p=rnd(base,tot),u=p;
 		for(int i=0;i<len;i++){
 			e.push_back({u,++tot});
 			u=tot;
 		}
 		if(len>1) e.push_back({u,p});
 	}
-	assert(tot==n&&(int)e.size()==m);
-	return gen_relabel(std::move(e),n);
+	assert(tot==n+base-1&&(int)e.size()==m);
+	return gen_relabel(std::move(e),n,false,base);
 }
 
 inline std::vector<std::tuple<int,int,ll>> gen_weight(const std::vector<std::pair<int,int>> &e,ll l,ll r){
@@ -456,11 +578,26 @@ inline std::vector<std::pair<ll,ll>> gen_convex(int n,int M=1000000000){
 
 // 生成函数的适用范围
 /////////////////////////
-// 图的点从 1 编号到 n，二分图两侧独立编号。
+// 二分图两侧各自从 base 编号。几何点的坐标范围与点号无关。
 // n>=2 时，gen_general_points 要求 n 不超过 M+1 以内的最大质数。
 // gen_convex 要求 M >= n*(floor(sqrt(2*n))+1)。
 
-#if __INCLUDE_LEVEL__ == 0
+#endif
+
+#ifndef OTOMACHI_GEN_GEN_CPP
+#define OTOMACHI_GEN_GEN_CPP
+
+////////////////////////////////////////////////////////////////
+//
+// https://github.com/ushg8877/Otomachi-Una-Library
+// blob/main/gen/gen.cpp
+//
+////////////////////////////////////////////////////////////////
+// 编译：g++ -std=c++17 -O2 gen.cpp -o gen
+// 运行：gen.exe 42 > sample.in （42 为可选的随机种子）。
+// 按题目修改文件末尾的 generate()。在比赛底稿里只启用生成函数。
+
+#if __INCLUDE_LEVEL__ == 0 && !defined(OTOMACHI_UNA_TEMPLATE_CPP)
 // 示例：第一行是点数 n，接下来 n-1 行各有一条无向树边 u v w。
 // u、v 的编号从 1 开始，边权在 [1,100] 内。同一可执行文件使用相同种子会输出同一组数据。
 void generate(){
@@ -493,4 +630,5 @@ int main(int argc,char **argv){
 	return 0;
 }
 #endif
+
 #endif

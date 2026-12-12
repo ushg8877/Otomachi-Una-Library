@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_LI_CHAO_TREE_STATIC_CPP
+#define OTOMACHI_DATA_STRUCTURE_LI_CHAO_TREE_STATIC_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -148,3 +151,5 @@ private:
 // 模板结束 data-structure/li-chao-tree-static.cpp
 /////////////////////////
 // 定义域内任意两个函数的优劣关系至多交换一次。
+
+#endif

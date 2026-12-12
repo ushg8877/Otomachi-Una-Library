@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_BASIC_DEBUG_CPP
+#define OTOMACHI_BASIC_DEBUG_CPP
+
 // dbg(a,b,...) 在 LOCAL 下打印行号、表达式和值；提交时参数不求值。
 // 支持流可输出的标量、字符串、pair/tuple、嵌套可迭代容器及三种容器适配器。
 #if defined(LOCAL) || defined(DEBUG)
@@ -104,4 +107,6 @@ void log(int line,const char *names,const Ts &...xs){
 #define dbg(...) ::local_debug::log(__LINE__, #__VA_ARGS__, ##__VA_ARGS__)
 #elif !defined(dbg)
 #define dbg(...) ((void)0)
+#endif
+
 #endif

@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_GRAPH_MATCHING_GENERAL_CPP
+#define OTOMACHI_GRAPH_MATCHING_GENERAL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,16 +8,20 @@
 //
 ////////////////////////////////////////////////////////////////
 struct blossom{
+	int base=1;
 	int n=0;
 	vector<vector<int>> edg;
 	vector<int> match,pre,bel,q;
 	vector<char> inq,vis,flower;
 
-	void setN(int _n){
+	// 点号从 first 开始，match[u]=first-1 表示未匹配。
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX);
 		n=_n;
-		edg.assign(n+1,{});
-		match.assign(n+1,0);
+		base=first;
+		edg.assign(n+base,{});
+		match.assign(n+base,base-1);
 		pre.resize(n+1);
 		bel.resize(n+1);
 		q.resize(n+1);
@@ -24,7 +31,7 @@ struct blossom{
 	}
 
 	void add_edge(int u,int v){
-		assert(1<=min(u,v)&&max(u,v)<=n);
+		assert(base<=min(u,v)&&max(u,v)<n+base);
 		if(u==v) return;
 		edg[u].push_back(v);
 		edg[v].push_back(u);
@@ -35,7 +42,7 @@ struct blossom{
 		while(1){
 			u=bel[u];
 			vis[u]=true;
-			if(!match[u]) break;
+			if(match[u]<base) break;
 			u=pre[match[u]];
 		}
 		while(!vis[bel[v]]) v=pre[match[bel[v]]];
@@ -53,7 +60,7 @@ struct blossom{
 
 	bool BFS(int s){
 		fill(inq.begin(),inq.end(),false);
-		fill(pre.begin(),pre.end(),0);
+		fill(pre.begin(),pre.end(),base-1);
 		iota(bel.begin(),bel.end(),0);
 		int h=0,t=0;
 		q[t++]=s;
@@ -62,20 +69,20 @@ struct blossom{
 			int u=q[h++];
 			for(int v:edg[u]){
 				if(bel[u]==bel[v]||match[u]==v) continue;
-				if(v==s||(match[v]&&pre[match[v]])){
+				if(v==s||(match[v]>=base&&pre[match[v]]>=base)){
 					int w=lca(u,v);
 					fill(flower.begin(),flower.end(),false);
 					shrink(u,v,w);
 					shrink(v,u,w);
-					for(int i=1;i<=n;i++)
+					for(int i=base;i<n+base;i++)
 						if(flower[bel[i]]){
 							bel[i]=w;
 							if(!inq[i]) inq[i]=true,q[t++]=i;
 						}
-				} else if(!pre[v]){
+				} else if(pre[v]<base){
 					pre[v]=u;
-					if(!match[v]){
-						while(v){
+					if(match[v]<base){
+						while(v>=base){
 							int x=pre[v],y=match[x];
 							match[v]=x;
 							match[x]=v;
@@ -94,12 +101,12 @@ struct blossom{
 
 	// 仅追加边后可调用 solve(true) 复用已有匹配；返回最终匹配边数。
 	int solve(bool reuse=false){
-		if(!reuse) fill(match.begin(),match.end(),0);
+		if(!reuse) fill(match.begin(),match.end(),base-1);
 		int ans=0;
-		for(int u=1;u<=n;u++)
-			if(!match[u]){
+		for(int u=base;u<n+base;u++)
+			if(match[u]<base){
 				for(int v:edg[u])
-					if(!match[v]){
+					if(match[v]<base){
 						match[u]=v;
 						match[v]=u;
 						++ans;
@@ -108,11 +115,13 @@ struct blossom{
 			} else if(match[u]>u){
 				++ans;
 			}
-		for(int i=1;i<=n&&ans<n/2;i++)
-			if(!match[i]&&!edg[i].empty()) ans+=BFS(i);
+		for(int i=base;i<n+base&&ans<n/2;i++)
+			if(match[i]<base&&!edg[i].empty()) ans+=BFS(i);
 		return ans;
 	}
 };
 
 // graph/matching/general.cpp 结束
 /////////////////////////
+
+#endif

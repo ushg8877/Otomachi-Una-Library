@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_GRAPH_MATCHING_REGULAR_BIPARTITE_CPP
+#define OTOMACHI_GRAPH_MATCHING_REGULAR_BIPARTITE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -9,28 +12,33 @@ struct Regular_Bipartite{
 		int u,v;
 	};
 
+	int base=1;
 	int n=0;
 	vector<edge> e=vector<edge>(1);
 
 	void set(){
+		base=1;
 		n=0;
 		e.assign(1,{});
 	}
 
-	void setN(int _n){
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX/4);
 		set();
 		n=_n;
+		base=first;
+		e.resize(base);
 	}
 
 	void add_edge(int u,int v){
-		assert(1<=min(u,v)&&max(u,v)<=n&&e.size()+n<INT_MAX/2);
+		assert(base<=min(u,v)&&max(u,v)<n+base&&e.size()+n<INT_MAX/2);
 		e.push_back({u,v});
 	}
 
 private:
 	// 将各点度数为偶数的二分图拆成两份，每个点的度数减半。
-	// 负编号 -u 表示临时加入的边 (u,u)。
+	// 负编号 -1-u 表示临时加入的边 (u,u)。
 	vector<char> split(const vector<int> &a) const{
 		if(a.empty()) return {};
 		assert(a.size()<INT_MAX/2);
@@ -38,13 +46,13 @@ private:
 		vector<int> head(2*n+1,-1),nxt(2*m);
 		vector<char> vis(m),col(m);
 		for(int i=0;i<m;i++){
-			int id=a[i],u=id>0?e[id].u:-id,v=(id>0?e[id].v:-id)+n;
+			int id=a[i],u=id>=0?e[id].u:-1-id,v=(id>=0?e[id].v:-1-id)+n;
 			nxt[i*2]=head[u];
 			head[u]=i*2;
 			nxt[i*2+1]=head[v];
 			head[v]=i*2+1;
 		}
-		for(int s=1;s<=2*n;s++){
+		for(int s=base;s<2*n+base;s++){
 			int u=s,c=0;
 			while(head[u]!=-1){
 				int x=head[u];
@@ -55,7 +63,7 @@ private:
 				col[i]=c;
 				c^=1;
 				int id=a[i];
-				u=x&1?(id>0?e[id].u:-id):(id>0?e[id].v:-id)+n;
+				u=x&1?(id>=0?e[id].u:-1-id):(id>=0?e[id].v:-1-id)+n;
 			}
 			assert(u==s&&!c);
 		}
@@ -69,7 +77,7 @@ private:
 		a.reserve(ids.size()+n);
 		for(int id:ids) a.emplace_back(id,q/d);
 		if(q%d)
-			for(int u=1;u<=n;u++) a.emplace_back(-u,q%d);
+			for(int u=base;u<n+base;u++) a.emplace_back(-1-u,q%d);
 		vector<int> odd;
 		odd.reserve(a.size());
 		while(q>1){
@@ -89,9 +97,9 @@ private:
 			a.resize(j);
 			q/=2;
 		}
-		vector<int> ans(n+1);
+		vector<int> ans(n+base);
 		for(auto [id,w]:a){
-			assert(id>0&&w==1);
+			assert(id>=base&&w==1);
 			ans[e[id].u]=id;
 		}
 		assert((int)a.size()==n);
@@ -101,7 +109,7 @@ private:
 	void divide(vector<int> a,int d,vector<vector<int>> &ans) const{
 		if(!d) return;
 		if(d==1){
-			vector<int> b(n+1);
+			vector<int> b(n+base);
 			for(int id:a) b[e[id].u]=id;
 			ans.push_back(move(b));
 			return;
@@ -122,23 +130,23 @@ private:
 		divide(move(l),d/2,ans);
 		// 借用已求出的若干组匹配，将另一半的度数补成 2 的幂。
 		for(int i=0;i<k-d/2;i++){
-			r.insert(r.end(),ans.back().begin()+1,ans.back().end());
+			r.insert(r.end(),ans.back().begin()+base,ans.back().end());
 			ans.pop_back();
 		}
 		divide(move(r),k,ans);
 	}
 
 public:
-	// 返回 d 组完美匹配，每行有 n+1 项，a[c][0]=0。
-	// solve()[c][u] 为右侧匹配点，组号 c 从 0 开始，点号 u 从 1 开始。
+	// 返回 d 组完美匹配，每行有 n+base 项。
+	// solve()[c][u] 为右侧匹配点，组号 c 从 0 开始，点号 u 和原边编号从 base 开始，默认 1。
 	// 时间 O(n+nd·log(nd+1))，空间 O(n+nd)，重边分别计数。
 	// solve_ids() 返回原边编号，可区分重边。
 	vector<vector<int>> solve_ids() const{
 		if(!n) return {};
-		vector<int> l(n+1),r(n+1),ids(e.size()-1);
-		for(int id=1;id<(int)e.size();id++) l[e[id].u]++,r[e[id].v]++,ids[id-1]=id;
-		int d=l[1];
-		for(int u=1;u<=n;u++) assert(l[u]==d&&r[u]==d);
+		vector<int> l(n+1),r(n+1),ids(e.size()-base);
+		for(int id=base;id<(int)e.size();id++) l[e[id].u]++,r[e[id].v]++,ids[id-base]=id;
+		int d=l[base];
+		for(int u=base;u<n+base;u++) assert(l[u]==d&&r[u]==d);
 		vector<vector<int>> ans;
 		ans.reserve(d);
 		divide(move(ids),d,ans);
@@ -148,7 +156,7 @@ public:
 	vector<vector<int>> solve() const{
 		auto ans=solve_ids();
 		for(auto &a:ans)
-			for(int u=1;u<=n;u++) a[u]=e[a[u]].v;
+			for(int u=base;u<n+base;u++) a[u]=e[a[u]].v;
 		return ans;
 	}
 };
@@ -156,3 +164,5 @@ public:
 // graph/matching/regular-bipartite.cpp 结束
 /////////////////////////
 // 左右两侧点数必须相同，所有点的度数必须相等。
+
+#endif

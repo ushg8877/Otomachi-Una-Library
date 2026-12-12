@@ -1,9 +1,15 @@
+#ifndef OTOMACHI_POLYNOMIAL_NTT_FAST_FULL_CPP
+#define OTOMACHI_POLYNOMIAL_NTT_FAST_FULL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/ntt-fast-full.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 运行需 AVX2。MinGW GCC 14.1 请用 -O2，-O0 下向量临时量可能未按 32 字节对齐。
+// ntt_fast_full::poly f{1,2},g{3,4}; auto h=f*g;
+namespace ntt_fast_full{
 template<unsigned _M>
 struct ModInt{
 	static constexpr unsigned MOD=_M;
@@ -1478,9 +1484,9 @@ poly inv(poly f){
 
 poly integ(poly f){
 	int n=f.size();
-	::init(n);
+	ntt_fast_full::init(n);
 	f.resize(n+1);
-	for(int i=n;i>=1;i--) f[i]=f[i-1]*::iv[i];
+	for(int i=n;i>=1;i--) f[i]=f[i-1]*ntt_fast_full::iv[i];
 	f[0]=0;
 	return f;
 }
@@ -1886,7 +1892,7 @@ private:
 
 	void eval_rem(poly a,int u,int l,int r,poly &ans) const{
 		if(r-l<32){
-			for(int i=l;i<=r;i++) ans[i]=::eval(a,x[i]);
+			for(int i=l;i<=r;i++) ans[i]=ntt_fast_full::eval(a,x[i]);
 			return;
 		}
 		int m=(l+r)>>1,v=u+2*(m-l+1);
@@ -1935,7 +1941,7 @@ public:
 		poly ans(n);
 		if(!n||f.empty()) return ans;
 		if(n<=32||f.size()<=32){
-			for(int i=0;i<n;i++) ans[i]=::eval(f,x[i]);
+			for(int i=0;i<n;i++) ans[i]=ntt_fast_full::eval(f,x[i]);
 			return ans;
 		}
 		int m=f.size();
@@ -2288,6 +2294,42 @@ poly stirling_col(int n,int k,int kind=2,bool sign=false){
 	return a;
 }
 
-// 需 GNU C++17/20、AVX2 和 <immintrin.h>。
-// 已内置 mint，请勿重复粘贴其他 mint 或 poly 实现。
 // 变换中用到的阶乘必须可逆。
+} // 命名空间 ntt_fast_full
+
+// 同名短写归最先粘贴的版本。混用时用 ntt_fast_full:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using ntt_fast_full::coef,ntt_fast_full::kth,ntt_fast_full::pow_trunc,ntt_fast_full::prod;
+using ntt_fast_full::diff,ntt_fast_full::integ,ntt_fast_full::ln,ntt_fast_full::exp,ntt_fast_full::FFT_MAX;
+using ntt_fast_full::fft,ntt_fast_full::ifft,ntt_fast_full::sqrt,ntt_fast_full::divmod,ntt_fast_full::MO,
+    ntt_fast_full::MO2;
+using ntt_fast_full::poly,ntt_fast_full::Poly;
+using ntt_fast_full::PolyGCD,ntt_fast_full::bm,ntt_fast_full::eval,ntt_fast_full::eval_deriv;
+namespace PolyFast=ntt_fast_full::PolyFast;
+namespace PolyFast512=ntt_fast_full::PolyFast512;
+using ntt_fast_full::compose_exp,ntt_fast_full::binom_transform,ntt_fast_full::binom_involution;
+using ntt_fast_full::PolyTree,ntt_fast_full::PolyComp,ntt_fast_full::interp,ntt_fast_full::compose,
+    ntt_fast_full::revert;
+using ntt_fast_full::stirling_transform,ntt_fast_full::stirling_col,ntt_fast_full::stirling1,
+    ntt_fast_full::stirling2;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using ntt_fast_full::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using ntt_fast_full::mint,ntt_fast_full::MOD,ntt_fast_full::fac,ntt_fast_full::ifac,ntt_fast_full::iv,
+    ntt_fast_full::C,ntt_fast_full::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using ntt_fast_full::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using ntt_fast_full::inv;
+#endif
+
+#endif

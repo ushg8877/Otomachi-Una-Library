@@ -1,4 +1,6 @@
-#pragma once
+#ifndef OTOMACHI_GRAPH_STEINER_TREE_CPP
+#define OTOMACHI_GRAPH_STEINER_TREE_CPP
+
 //////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -8,24 +10,28 @@
 struct Steiner_Tree{
 private:
 	static constexpr ll inf=LLONG_MAX;
+	int base=1;
 	int n=0;
 	vector<vector<pair<int,ll>>> edg;
 
 public:
 	void set(){
+		base=1;
 		n=0;
 		edg.clear();
 	}
 
-	void setN(int _n){
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX);
 		n=_n;
-		edg.assign(n+1,{});
+		base=first;
+		edg.assign(n+base,{});
 	}
 
-	// 无向图，点号 1..n。边权非负且小于 LLONG_MAX。
+	// 无向图。setN(n,0) 时点号和终端用 0..n-1，默认 1..n。边权非负且小于 LLONG_MAX。
 	void add_edge(int u,int v,ll w){
-		assert(1<=min(u,v)&&max(u,v)<=n&&0<=w&&w<inf);
+		assert(base<=min(u,v)&&max(u,v)<n+base&&0<=w&&w<inf);
 		edg[u].push_back({v,w});
 		edg[v].push_back({u,w});
 	}
@@ -34,7 +40,7 @@ public:
 	// 至多一个终端时返回 0。有限答案须小于 LLONG_MAX。
 	// k 个终端的时间为 O(n·3^k + m·log(m+2)·2^k)，空间为 O(n·2^k+n+m)。
 	ll solve(vector<int> s) const{
-		for(int u:s) assert(1<=u&&u<=n);
+		for(int u:s) assert(base<=u&&u<n+base);
 		sort(s.begin(),s.end());
 		s.erase(unique(s.begin(),s.end()),s.end());
 		if(s.size()<=1) return 0;
@@ -43,7 +49,7 @@ public:
 		s.pop_back();
 		assert(s.size()<31);
 		int k=s.size(),N=1<<k;
-		size_t len=(size_t)n+1;
+		size_t len=(size_t)n+base;
 		vector<ll> f;
 		assert((size_t)N<=f.max_size()/len);
 		f.assign((size_t)N*len,inf);
@@ -59,10 +65,11 @@ public:
 			for(int sub=rest;sub;sub=(sub-1)&rest){
 				int other=mask^sub;
 				const ll *a=f.data()+(size_t)sub*len, *b=f.data()+(size_t)other*len;
-				for(int u=1;u<=n;u++) d[u]=min<unsigned long long>(d[u],(unsigned long long)a[u]+b[u]);
+				for(int u=base;u<n+base;u++)
+					d[u]=min<unsigned long long>(d[u],(unsigned long long)a[u]+b[u]);
 			}
 			q.clear();
-			for(int u=1;u<=n;u++)
+			for(int u=base;u<n+base;u++)
 				if(d[u]!=inf) q.emplace_back(d[u],u);
 			if(q.empty()) return -1; // 已有终端子集不连通，整题无解。
 			make_heap(q.begin(),q.end(),cmp);
@@ -86,3 +93,5 @@ public:
 
 // graph/steiner-tree.cpp 结束
 /////////////////////////
+
+#endif

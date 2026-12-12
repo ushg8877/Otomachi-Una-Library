@@ -1,9 +1,15 @@
+#ifndef OTOMACHI_POLYNOMIAL_NTT_FAST_CPP
+#define OTOMACHI_POLYNOMIAL_NTT_FAST_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/ntt-fast.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 运行需 AVX2。MinGW GCC 14.1 请用 -O2，-O0 下向量临时量可能未按 32 字节对齐。
+// ntt_fast::poly f{1,2},g{3,4}; auto h=f*g;
+namespace ntt_fast{
 template<unsigned _M>
 struct ModInt{
 	static constexpr unsigned MOD=_M;
@@ -1478,9 +1484,9 @@ poly inv(poly f){
 
 poly integ(poly f){
 	int n=f.size();
-	::init(n);
+	ntt_fast::init(n);
 	f.resize(n+1);
-	for(int i=n;i>=1;i--) f[i]=f[i-1]*::iv[i];
+	for(int i=n;i>=1;i--) f[i]=f[i-1]*ntt_fast::iv[i];
 	f[0]=0;
 	return f;
 }
@@ -1836,5 +1842,34 @@ poly prod(vector<poly> factors){
 }
 
 // 直接访问 fac、ifac 或 iv 前先调用 init(n)。
-// 需 GNU C++17/20、AVX2 和 <immintrin.h>。
-// 已内置 mint，请勿重复粘贴其他 mint 或 poly 实现。
+} // 命名空间 ntt_fast
+
+// 同名短写归最先粘贴的版本。混用时用 ntt_fast:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using ntt_fast::coef,ntt_fast::kth,ntt_fast::pow_trunc,ntt_fast::prod;
+using ntt_fast::diff,ntt_fast::integ,ntt_fast::ln,ntt_fast::exp,ntt_fast::FFT_MAX;
+using ntt_fast::fft,ntt_fast::ifft,ntt_fast::sqrt,ntt_fast::divmod,ntt_fast::MO,ntt_fast::MO2;
+using ntt_fast::poly,ntt_fast::Poly;
+using ntt_fast::PolyGCD,ntt_fast::bm,ntt_fast::eval,ntt_fast::eval_deriv;
+namespace PolyFast=ntt_fast::PolyFast;
+namespace PolyFast512=ntt_fast::PolyFast512;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using ntt_fast::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using ntt_fast::mint,ntt_fast::MOD,ntt_fast::fac,ntt_fast::ifac,ntt_fast::iv,ntt_fast::C,ntt_fast::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using ntt_fast::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using ntt_fast::inv;
+#endif
+
+#endif

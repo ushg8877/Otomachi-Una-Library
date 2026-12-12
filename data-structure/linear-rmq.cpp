@@ -1,11 +1,16 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_LINEAR_RMQ_CPP
+#define OTOMACHI_DATA_STRUCTURE_LINEAR_RMQ_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/data-structure/linear-rmq.cpp
 //
 ////////////////////////////////////////////////////////////////
-template<typename T,bool MAX=false>
+template<typename T,bool MAX=false,int Base=0>
 struct Linear_RMQ{
+	static_assert(Base==0||Base==1);
+
 private:
 	// 单个 unsigned 存 32 个候选，下标不超过 31 位，块间 ST 表的总项数小于 n+32。
 	static constexpr int block_size=32,block_shift=5;
@@ -69,23 +74,27 @@ public:
 		}
 	}
 
-	// 下标从 0 开始，O(1) 返回闭区间 [l,r] 中最靠左的最优位置。
+	// build 紧凑传入 n 项，位置从 Base 开始。O(1) 返回闭区间 [l,r] 中最靠左的最优位置。
 	int pos(int l,int r) const{
+		l-=Base;
+		r-=Base;
 		assert(0<=l&&l<=r&&r<n);
 		int x=l>>block_shift,y=r>>block_shift;
-		if(x==y) return within_block(l,r);
+		if(x==y) return Base+within_block(l,r);
 		int ans=within_block(l,((x+1)<<block_shift)-1);
 		if(x+1<y){
 			int k=31-__builtin_clz((unsigned)(y-x-1));
 			ans=best_index(ans,best_index(st[k][x+1],st[k][y-(1<<k)]));
 		}
-		return best_index(ans,(y<<block_shift)+__builtin_ctz(candidates[r]));
+		return Base+best_index(ans,(y<<block_shift)+__builtin_ctz(candidates[r]));
 	}
 
-	decltype(auto) get(int l,int r) const{return a[pos(l,r)];}
+	decltype(auto) get(int l,int r) const{return a[pos(l,r)-Base];}
 
 	T ask(int l,int r) const{return get(l,r);}
 };
 
 // 模板结束 data-structure/linear-rmq.cpp
 /////////////////////////
+
+#endif

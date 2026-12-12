@@ -1,4 +1,6 @@
-#pragma once
+#ifndef OTOMACHI_GEN_BASIC_HPP
+#define OTOMACHI_GEN_BASIC_HPP
+
 // 只用随机数、抽样和洗牌时包含本文件。完整生成器见 gen.cpp。
 using ll=long long;
 using ull=unsigned long long;
@@ -36,14 +38,14 @@ struct Random{
 		return typename Range::value_type(a[(*this)(0,(ll)a.size()-1)]);
 	}
 
-	// 每个位置仅调用一次 make(i)，例如 rnd.array(10,[&](int i){return rnd(0,i);})。
+	// 只对每个位置调用一次 make(i)。回调下标从 base 开始，返回长度为 n 的紧凑数组。
 	template<class Make>
-	auto array(int n,Make &&make){
-		assert(n>=0);
+	auto array(int n,Make &&make,int base=0){
+		assert(n>=0&&(base==0||base==1));
 		using T=std::decay_t<decltype(make(0))>;
 		std::vector<T> a;
 		a.reserve(n);
-		for(int i=0;i<n;++i) a.emplace_back(make(i));
+		for(int i=0;i<n;++i) a.emplace_back(make(i+base));
 		return a;
 	}
 
@@ -105,3 +107,5 @@ struct Random{
 };
 
 inline Random rnd;
+
+#endif

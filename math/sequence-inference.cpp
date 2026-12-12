@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_SEQUENCE_INFERENCE_CPP
+#define OTOMACHI_MATH_SEQUENCE_INFERENCE_CPP
+
 // 有理数重构：找最简 p/q，使 q*x ≡ p (mod m)，|p|,q <= floor(sqrt((m-1)/2))。
 // 该界下解唯一。m>=2，q>0 且与 m 互质。无解返回 nullopt，O(log m)。
 inline optional<pair<long long,long long>> reconstruct_rational(long long x,long long m){
@@ -142,3 +145,5 @@ F lagrange_consecutive(const vector<F> &y,K k){
 }
 
 // !!!!! 任意横坐标插值 O(n²)，连续横坐标插值 O(n)。整型除法不能代替域上的除法。 !!!!
+
+#endif

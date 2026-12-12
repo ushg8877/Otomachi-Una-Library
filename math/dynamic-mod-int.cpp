@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_DYNAMIC_MOD_INT_CPP
+#define OTOMACHI_MATH_DYNAMIC_MOD_INT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,7 +8,7 @@
 //
 ////////////////////////////////////////////////////////////////
 // 不同 Id 使用各自的模数。例：using Z=DynamicModInt<1>; Z::setM(17); Z z=23;
-// 默认别名 mint 使用 Id=0。只在修改本 Id 的模数时，才会使这一类型的旧值失效。
+// dynamic_mod::mint 使用 Id=0。只在修改本 Id 的模数时，才会使这一类型的旧值失效。
 template<int Id=0>
 struct DynamicModInt{
 	inline static unsigned M=998244353;
@@ -173,6 +176,7 @@ struct DynamicModInt{
 	friend ostream &operator<<(ostream &o,const DynamicModInt &a){return o<<a.x;}
 };
 
+namespace dynamic_mod{
 using mint=DynamicModInt<>;
 
 vector<mint> fac,ifac,inv;
@@ -209,3 +213,21 @@ inline mint C(int x,int y){
 inline mint binom(int y,int x){return C(x,y);}
 
 // 构造元素前先调用 mint::setM，更换模数后旧值失效。
+} // 命名空间 dynamic_mod
+
+using dynamic_mod::fact_mod;
+using dynamic_mod::init_fact;
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using dynamic_mod::binom;
+using dynamic_mod::C;
+using dynamic_mod::fac;
+using dynamic_mod::ifac;
+using dynamic_mod::mint;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using dynamic_mod::inv;
+#endif
+
+#endif

@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_BITSET_CPP
+#define OTOMACHI_DATA_STRUCTURE_BITSET_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -324,3 +327,5 @@ private:
 using BS=Bitset;
 // 模板结束 data-structure/bitset.cpp
 /////////////////////////
+
+#endif

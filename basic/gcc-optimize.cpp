@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_BASIC_GCC_OPTIMIZE_CPP
+#define OTOMACHI_BASIC_GCC_OPTIMIZE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -191,3 +194,5 @@ ull sum_auto(const unsigned *a,int n){
 // 函数和循环指令见 Function-Specific-Option-Pragmas.html、Loop-Specific-Pragmas.html。
 // 指针及内建函数见 Restricted-Pointers.html、Other-Builtins.html、x86-Built-in-Functions.html。
 // 启用 target 前请核对处理器指令集。Ofast 会改变浮点运算规则。
+
+#endif

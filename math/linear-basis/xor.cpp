@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_LINEAR_BASIS_XOR_CPP
+#define OTOMACHI_MATH_LINEAR_BASIS_XOR_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -83,3 +86,5 @@ struct Xor_Basis{
 };
 
 // 插入的数不能超过 m 位。
+
+#endif

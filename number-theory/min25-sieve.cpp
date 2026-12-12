@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_NUMBER_THEORY_MIN25_SIEVE_CPP
+#define OTOMACHI_NUMBER_THEORY_MIN25_SIEVE_CPP
+
 // Min_25 筛：求 sum_{i=1..n} f(i)，f 为积性函数，f(1)=1。
 // 需给出 f(p)=sum c_j*h_j(p)，其中 h_j 完全积性，并能 O(1) 计算
 // H_j(x)=sum_{i=1..x} h_j(i)。power(p,e,q) 返回 f(p^e)，q=p^e。
@@ -79,3 +82,5 @@ T min25_sum(ll n,const vector<Min25Term<T>> &terms,PrimePower power){
 }
 
 // !!!!! value 表示 h_j(p)，prefix 包括 i=1。各项中间值也须能由 T 表示。 !!!!
+
+#endif

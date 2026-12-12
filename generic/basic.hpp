@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_BASIC_HPP
+#define OTOMACHI_GENERIC_BASIC_HPP
 
 namespace cp{
 namespace algebra_detail{
@@ -94,3 +95,5 @@ struct XorGroup{
 
 // 模群、直积群与置换群见 groups.hpp，区间信息见 monoid.hpp。
 } // 命名空间 cp
+
+#endif

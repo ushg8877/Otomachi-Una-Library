@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_FOLD_QUEUE_HPP
+#define OTOMACHI_GENERIC_FOLD_QUEUE_HPP
 
 namespace cp{
 // 双栈维护队列从前到后的聚合。Info{} 是单位元，+ 只需满足结合律。
@@ -48,3 +49,5 @@ public:
 	}
 };
 } // 命名空间 cp
+
+#endif

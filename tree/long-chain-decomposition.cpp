@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_TREE_LONG_CHAIN_DECOMPOSITION_CPP
+#define OTOMACHI_TREE_LONG_CHAIN_DECOMPOSITION_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,37 +8,39 @@
 //
 ////////////////////////////////////////////////////////////////
 struct LongChain{
-	int n=0,m=0,rt=1,tot=0;
+	int n=0,m=0,rt=1,tot=0,base=1;
 	vector<vector<int>> edg;
 	vector<int> ff,dep,siz,len,hson,top,in,out,dfn,ed;
 
-	// 点号 1..n，清空边和预处理结果。
-	void setN(int _n){
+	// 点号与 DFS 序均从 base 开始。根深度为 1，空父亲和空儿子用 base-1 表示。
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
+		base=first;
 		assert(1<=_n&&_n<INT_MAX-1);
 		n=_n;
 		m=tot=0;
-		rt=1;
-		edg.assign(n+1,{});
-		ff.assign(n+1,0);
-		dep.assign(n+1,0);
-		siz.assign(n+1,0);
-		len.assign(n+1,0);
-		hson.assign(n+1,0);
-		top.assign(n+1,0);
-		in.assign(n+1,0);
-		out.assign(n+1,0);
-		dfn.assign(n+1,0);
-		ed.assign(n+1,0);
+		rt=base;
+		edg.assign(n+base,{});
+		ff.assign(n+base,0);
+		dep.assign(n+base,0);
+		siz.assign(n+base,0);
+		len.assign(n+base,0);
+		hson.assign(n+base,0);
+		top.assign(n+base,0);
+		in.assign(n+base,0);
+		out.assign(n+base,0);
+		dfn.assign(n+base,0);
+		ed.assign(n+base,0);
 	}
 
 	void setRt(int u){
-		assert(1<=u&&u<=n);
+		assert(base<=u&&u<n+base);
 		rt=u;
 		tot=0;
 	}
 
 	void add_edge(int u,int v){
-		assert(1<=min(u,v)&&max(u,v)<=n&&u!=v);
+		assert(base<=min(u,v)&&max(u,v)<n+base&&u!=v);
 		edg[u].push_back(v);
 		edg[v].push_back(u);
 		m++;
@@ -44,16 +49,17 @@ struct LongChain{
 
 	// 时间、空间均为 O(n)。hson 选择高度最大的儿子，len 按点数计。
 	// 根深度为 1，子树 u 对应 [in[u],out[u]]。build() 沿用当前根。
-	void build(int root=0){
-		if(root) setRt(root);
-		assert(1<=rt&&rt<=n&&m==n-1);
+	void build(int root=-1){
+		if(root>=base) setRt(root);
+		assert(base<=rt&&rt<n+base&&m==n-1);
 		tot=0;
-		fill(ff.begin(),ff.end(),-1);
-		ff[0]=ff[rt]=0;
+		fill(ff.begin(),ff.end(),-2);
+		if(base) ff[0]=0;
+		ff[rt]=base-1;
 		dep[rt]=1;
 		fill(siz.begin(),siz.end(),1);
-		siz[0]=0;
-		fill(hson.begin(),hson.end(),0);
+		if(base) siz[0]=0;
+		fill(hson.begin(),hson.end(),base-1);
 		vector<int> q;
 		q.reserve(n);
 		q.push_back(rt);
@@ -61,7 +67,7 @@ struct LongChain{
 			int u=q[i];
 			for(int v:edg[u])
 				if(v!=ff[u]){
-					assert(ff[v]==-1);
+					assert(ff[v]==-2);
 					ff[v]=u;
 					dep[v]=dep[u]+1;
 					q.push_back(v);
@@ -70,11 +76,11 @@ struct LongChain{
 		assert((int)q.size()==n);
 		for(int i=n-1;i>=0;i--){
 			int u=q[i],p=ff[u];
-			len[u]=len[hson[u]]+1;
-			ed[u]=hson[u]?ed[hson[u]]:u;
-			if(p){
+			len[u]=hson[u]>=base?len[hson[u]]+1:1;
+			ed[u]=hson[u]>=base?ed[hson[u]]:u;
+			if(p>=base){
 				siz[p]+=siz[u];
-				if(len[u]>len[hson[p]]) hson[p]=u;
+				if(hson[p]<base||len[u]>len[hson[p]]) hson[p]=u;
 			}
 		}
 		q.clear();
@@ -82,12 +88,12 @@ struct LongChain{
 		while(!q.empty()){
 			int t=q.back();
 			q.pop_back();
-			for(int u=t;u;u=hson[u]){
+			for(int u=t;u>=base;u=hson[u]){
 				top[u]=t;
-				in[u]=++tot;
-				dfn[tot]=u;
+				in[u]=base+tot++;
+				dfn[in[u]]=u;
 				out[u]=in[u]+siz[u]-1;
-				if(siz[u]==1+siz[hson[u]]) continue;
+				if(hson[u]<base||siz[u]==1+siz[hson[u]]) continue;
 				for(int i=(int)edg[u].size()-1;i>=0;i--){
 					int v=edg[u][i];
 					if(v!=ff[u]&&v!=hson[u]) q.push_back(v);
@@ -96,10 +102,10 @@ struct LongChain{
 		}
 	}
 
-	// 沿长链下行 k 步，耗时 O(1)，越界返回 0。
+	// 沿长链下行 k 步，耗时 O(1)，越界返回 base-1。
 	int kth_down(int u,int k) const{
-		assert(tot==n&&1<=u&&u<=n);
-		if(k<0||k>=len[u]) return 0;
+		assert(tot==n&&base<=u&&u<n+base);
+		if(k<0||k>=len[u]) return base-1;
 		return dfn[in[u]+k];
 	}
 };
@@ -107,3 +113,5 @@ struct LongChain{
 // tree/long-chain-decomposition.cpp 结束
 /////////////////////////
 // 换根或改边后须重新调用 build。
+
+#endif

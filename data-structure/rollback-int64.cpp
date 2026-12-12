@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_ROLLBACK_INT64_CPP
+#define OTOMACHI_DATA_STRUCTURE_ROLLBACK_INT64_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -55,19 +58,31 @@ struct Rollback2{
 	}
 };
 
-Rollback2<int,ll> rollback;
+// 回滚前，已保存的元素必须保持地址不变。
+namespace rollback_int64{
+inline Rollback2<int,ll> rollback;
 
-void set(){rollback.set();}
+inline void set(){rollback.set();}
 
-void save(int &x){rollback.save(x);}
+inline void save(int &x){rollback.save(x);}
 
-void save(ll &x){rollback.save(x);}
+inline void save(ll &x){rollback.save(x);}
 
-int version(){return rollback.version();}
+inline int version(){return rollback.version();}
 
-void roll_back(int t){rollback.roll_back(t);}
+inline void roll_back(int t){rollback.roll_back(t);}
+} // 命名空间 rollback_int64
+
+// 旧接口指向先引入的版本。清空时用 rollback.set()，避免与 std::set 重名。
+#ifndef OTOMACHI_ROLLBACK_ALIAS
+#define OTOMACHI_ROLLBACK_ALIAS
+using rollback_int64::roll_back;
+using rollback_int64::rollback;
+using rollback_int64::save;
+using rollback_int64::version;
+#endif
 
 // 模板结束 data-structure/rollback-int64.cpp
 /////////////////////////
-// 回滚前，已保存的元素必须保持地址不变。
-// 同名的全局回滚接口只选一份。
+
+#endif

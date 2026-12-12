@@ -1,10 +1,14 @@
+#ifndef OTOMACHI_GRAPH_FLOW_MIN_COST_FLOW_SIMPLEX_CPP
+#define OTOMACHI_GRAPH_FLOW_MIN_COST_FLOW_SIMPLEX_CPP
+
 //////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/graph/flow/min-cost-flow-simplex.cpp
 //
 //////////////////////////////////////////////////////////////////
-struct Cost_Flow_Graph{
+// 输入图不能有负费用环。
+struct SimplexCostFlow{
 private:
 	struct edge{
 		int u,v;
@@ -16,6 +20,7 @@ private:
 	int n=0,S=0,T=0;
 	ll ans=0,cost=0;
 	bool is_flowed=false;
+	int shift=0;
 
 	template<class C>
 	void simplex(C big,int m){
@@ -115,6 +120,7 @@ private:
 
 public:
 	void set(){
+		shift=0;
 		n=S=T=0;
 		ans=cost=0;
 		is_flowed=false;
@@ -128,14 +134,20 @@ public:
 		e.reserve(2ULL*count+4);
 	}
 
-	void setN(int _n){
+	// 对外点号从 first 开始。内部保留 0 作哨兵，边句柄始终是 2,4,6,...。
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX);
 		set();
+		shift=1-first;
 		n=_n;
 		edg.resize(n+1);
 	}
 
 	void setST(int _S,int _T){
+		assert(_S<INT_MAX&&_T<INT_MAX);
+		_S+=shift;
+		_T+=shift;
 		assert(1<=min(_S,_T)&&max(_S,_T)<INT_MAX&&_S!=_T);
 		if(S==_S&&T==_T) return;
 		S=_S;
@@ -150,7 +162,7 @@ public:
 		++n;
 		edg.emplace_back();
 		is_flowed=false;
-		return n;
+		return n-shift;
 	}
 
 	ll edge_flow(int id) const{
@@ -165,7 +177,7 @@ public:
 
 	Edge get_edge(int id) const{
 		assert(2<=id&&id<(int)e.size()&&id%2==0);
-		return {e[id].u,e[id].v,e[id].w+e[id^1].w,e[id^1].w,e[id].c};
+		return {e[id].u-shift,e[id].v-shift,e[id].w+e[id^1].w,e[id^1].w,e[id].c};
 	}
 
 	// 按加边顺序返回，用 add_edge 返回的编号可查询单条边。
@@ -177,6 +189,9 @@ public:
 	}
 
 	int add_edge(int u,int v,ll w,ll c){
+		assert(max(u,v)<INT_MAX);
+		u+=shift;
+		v+=shift;
 		assert(1<=min(u,v)&&max(u,v)<=n&&w>=0&&c!=LLONG_MIN);
 		assert(e.size()<INT_MAX-3);
 		int id=e.size();
@@ -200,7 +215,7 @@ public:
 			e[id^1].w=0;
 			big+=e[id].c<0?-(__int128)e[id].c:e[id].c;
 		}
-		add_edge(T,S,LLONG_MAX,0);
+		add_edge(T-shift,S-shift,LLONG_MAX,0);
 		// 树上路径至多 n 条边，据此判断约化费用是否需要更宽的整数。
 		if(big<=LLONG_MAX/(2LL*n+1))
 			simplex<ll>((ll)big,m);
@@ -234,6 +249,10 @@ public:
 	}
 };
 
-// graph/flow/min-cost-flow-simplex.cpp 结束
-/////////////////////////
-// 输入图不能有负费用环。
+// 同时使用两种算法时明确写 ISAPCostFlow 或 SimplexCostFlow。
+#ifndef OTOMACHI_COST_FLOW_ALIAS
+#define OTOMACHI_COST_FLOW_ALIAS
+using Cost_Flow_Graph=SimplexCostFlow;
+#endif
+
+#endif

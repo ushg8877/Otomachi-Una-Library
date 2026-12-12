@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_RANGE_ADD_SUM_CPP
+#define OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_RANGE_ADD_SUM_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -281,3 +284,5 @@ public:
 /////////////////////////
 // 按前缀和二分时，所有叶子值必须非负。
 // 谓词必须单调，且对单位元返回真。
+
+#endif

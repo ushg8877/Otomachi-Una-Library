@@ -1,10 +1,16 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_FAST_SET_CPP
+#define OTOMACHI_DATA_STRUCTURE_FAST_SET_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/data-structure/fast-set.cpp
 //
 ////////////////////////////////////////////////////////////////
-struct FastSet{
+// setN(limit) 给出含两端的值域 [Base,limit]，无解时一律返回 -1。
+template<int Base=0>
+struct FastSetBase{
+	static_assert(Base==0||Base==1);
 	vector<vector<ull>> a;
 	int V=0,B=0;
 
@@ -20,14 +26,14 @@ struct FastSet{
 		B=(int)a.size()-1;
 	}
 
-	// O(limit) 逐层构造 [0,limit]，省去逐点插入。
+	// O(limit) 逐层构造 [Base,limit]，省去逐点插入。
 	template<class Pred>
 	void setN(int limit,Pred &&present){
 		setN(limit);
 		for(int block=0;block<int(a[0].size());++block){
 			ull word=0;
 			int first=block*64,len=min(64,V-first);
-			for(int j=0;j<len;++j) word|=ull(bool(present(first+j)))<<j;
+			for(int j=block?0:Base;j<len;++j) word|=ull(bool(present(first+j)))<<j;
 			a[0][block]=word;
 		}
 		for(int h=1;h<=B;++h)
@@ -38,7 +44,7 @@ struct FastSet{
 	bool empty() const{return a.empty()||!a.back()[0];}
 
 	inline bool operator[](int x) const{
-		assert(0<=x&&x<V);
+		assert(Base<=x&&x<V);
 		return a[0][x>>6]>>(x&63)&1;
 	}
 
@@ -51,7 +57,7 @@ struct FastSet{
 	}
 
 	void insert(int x){
-		assert(0<=x&&x<V);
+		assert(Base<=x&&x<V);
 		for(int i=0;i<=B;i++){
 			ull &word=a[i][x>>6],old=word;
 			word|=1ull<<(x&63);
@@ -61,7 +67,7 @@ struct FastSet{
 	}
 
 	void erase(int x){
-		assert(0<=x&&x<V);
+		assert(Base<=x&&x<V);
 		for(int i=0;i<=B;i++){
 			ull &word=a[i][x>>6];
 			if(!word) break;
@@ -113,11 +119,15 @@ struct FastSet{
 		return -1;
 	}
 
-	inline int front() const{return next(0);}
+	inline int front() const{return next(Base);}
 
 	inline int back() const{return prev(V-1);}
 };
 
+using FastSet=FastSetBase<0>;
+
 // 模板结束 data-structure/fast-set.cpp
 /////////////////////////
 // 用到底稿 basic/template.cpp 中的 chkmin、chkmax、first_bit 和 last_bit。
+
+#endif

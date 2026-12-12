@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_MONTGOMERY_CPP
+#define OTOMACHI_MATH_MONTGOMERY_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -166,6 +169,11 @@ struct MontgomeryInt{
 };
 
 using Montgomery=MontgomeryInt<>;
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
 using mint=Montgomery;
+#endif
 // M 必须为奇数且满足 1<M<2^31，调用 setM 后旧值失效。
 // 用 val() 读取普通余数，除数必须可逆。
+
+#endif

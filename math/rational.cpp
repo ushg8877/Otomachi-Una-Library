@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_RATIONAL_CPP
+#define OTOMACHI_MATH_RATIONAL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -82,3 +85,5 @@ struct Rat{
 
 	friend ostream &operator<<(ostream &o,Rat a){return o<<a.p<<'/'<<a.q;}
 };
+
+#endif

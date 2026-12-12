@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_FENWICK_MAX_CPP
+#define OTOMACHI_DATA_STRUCTURE_FENWICK_MAX_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -81,3 +84,5 @@ public:
 // 模板结束 data-structure/fenwick/max.cpp
 /////////////////////////
 // 使用 pair 或自定义类型时，需显式给出空区间的初值。
+
+#endif

@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_STRING_MANACHER_CPP
+#define OTOMACHI_STRING_MANACHER_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -59,3 +62,5 @@ struct Manacher{
 		return k&1?d1[(l+r)/2]>=k/2+1:d2[(l+r+1)/2]>=k/2;
 	}
 };
+
+#endif

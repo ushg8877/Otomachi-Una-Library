@@ -1,9 +1,14 @@
+#ifndef OTOMACHI_POLYNOMIAL_INT64_CPP
+#define OTOMACHI_POLYNOMIAL_INT64_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/int64.cpp
 //
 ////////////////////////////////////////////////////////////////
+// poly64::poly f{1,2},g{3,4}; auto h=f*g;
+namespace poly64{
 struct poly:vector<ull>{
 	using vector<ull>::vector;
 	using vector<ull>::operator=;
@@ -407,4 +412,14 @@ poly prod(vector<poly> factors){
 }
 
 // ull 按模 2^64 运算。coef 要求 g[0] 为奇数。
-// 请勿与其他 poly 实现同时使用。
+} // 命名空间 poly64
+
+// 同名短写归最先粘贴的版本。混用时用 poly64:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using poly64::coef,poly64::kth,poly64::pow_trunc,poly64::prod;
+using poly64::Conv64,poly64::inv64,poly64::rec64;
+using poly64::poly,poly64::Poly;
+#endif
+
+#endif

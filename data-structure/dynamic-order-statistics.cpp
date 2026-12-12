@@ -1,4 +1,7 @@
-// 有重复元素的动态整数集合。所有排名从 1 开始，kth(k) 返回第 k 小。
+#ifndef OTOMACHI_DATA_STRUCTURE_DYNAMIC_ORDER_STATISTICS_CPP
+#define OTOMACHI_DATA_STRUCTURE_DYNAMIC_ORDER_STATISTICS_CPP
+
+// 有重复元素的动态整数集合。kth(k) 从 1 排名，kth(k,0) 从 0 排名。前 k 项之和的 k 始终表示个数。
 // 随机 Treap，单次期望 O(log d)，d 为不同键数；回收删空的结点。
 struct OrderStatistics{
 	using Sum=__int128;
@@ -140,8 +143,9 @@ public:
 		return found;
 	}
 
-	long long kth(int k) const{
-		assert(1<=k&&k<=size());
+	long long kth(int k,int base=1) const{
+		assert((base==0||base==1)&&base<=k&&k-base<size());
+		k+=1-base;
 		int u=root;
 		for(;;){
 			const Node &x=a[u];
@@ -225,3 +229,5 @@ public:
 
 	Sum dist_to_median() const{return sum_abs();}
 };
+
+#endif

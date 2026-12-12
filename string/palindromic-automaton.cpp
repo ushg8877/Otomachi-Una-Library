@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_STRING_PALINDROMIC_AUTOMATON_CPP
+#define OTOMACHI_STRING_PALINDROMIC_AUTOMATON_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,7 +8,7 @@
 //
 ////////////////////////////////////////////////////////////////
 // 默认小写字母。数字串可用 DensePAM<10,'0'>，连续字节可用 DensePAM<256,0>。
-// 旧字符串接口保留前导空格。状态号从 0 开始，转移表按字符集大小分配。
+// 默认首位空格占位，off=0 直接传原串。状态号不受 off 影响。
 template<int Sigma=26,int First='a'>
 struct DensePAM{
 	static_assert(Sigma>0&&First>=0&&First+Sigma<=256);
@@ -16,24 +19,26 @@ struct DensePAM{
 		return x;
 	}
 
-	int n=0,tot=1,lst=0;
+	int n=0,tot=1,lst=0,base=1;
 	string s;
 	vector<array<int,Sigma>> ch;
 	vector<int> len,fail,num,pos,siz;
 
 	DensePAM(){set();}
 
-	void set(int m=0){
+	void set(int m=0,int off=1){
+		assert(off==0||off==1);
+		base=off;
 		assert(0<=m&&m<INT_MAX-2);
 		n=0;
 		tot=1;
 		lst=0;
-		s=" ";
+		s.assign(base,' ');
 		ch.assign(2,{});
 		len={0,-1};
 		fail={1,1};
 		num.assign(2,0);
-		pos.assign(2,0);
+		pos.assign(2,base-1);
 		siz.assign(2,0);
 		s.reserve(m+1);
 		ch.reserve(m+2);
@@ -45,7 +50,8 @@ struct DensePAM{
 	}
 
 	int get_fail(int u) const{
-		while(n-len[u]-1==0||s[n-len[u]-1]!=s[n]) u=fail[u];
+		int i=n-1+base;
+		while(i-len[u]-1<base||s[i-len[u]-1]!=s[i]) u=fail[u];
 		return u;
 	}
 
@@ -63,7 +69,7 @@ struct DensePAM{
 			len.push_back(len[u]+2);
 			fail.push_back(len[v]==1?0:ch[get_fail(fail[u])][x]);
 			num.push_back(num[fail[v]]+1);
-			pos.push_back(n);
+			pos.push_back(n-1+base);
 			siz.push_back(0);
 			ch[u][x]=v;
 		}
@@ -72,17 +78,17 @@ struct DensePAM{
 		return lst;
 	}
 
-	// 首位空格占位，字符须在指定字符集内，时间和空间均为 O(n)。
+	// 字符须在指定字符集内，时间和空间均为 O(n)。
 	// 节点 0 和 1 为虚节点，其余节点编号为 2..tot。
 	// len、fail、num 和 pos 依次记录长度、后缀链接、回文后缀个数和首次出现的右端点。
-	void build(const string &S){
-		assert(!S.empty()&&S[0]==' '&&S.size()<INT_MAX-2);
+	void build(const string &S,int off=1){
+		assert((off==0||(off==1&&!S.empty()&&S[0]==' '))&&S.size()<INT_MAX-2);
 		if(&S==&s){
-			build(string(S));
+			build(string(S),off);
 			return;
 		}
-		set((int)S.size()-1);
-		for(int i=1;i<(int)S.size();i++) extend(S[i]);
+		set((int)S.size()-off,off);
+		for(int i=off;i<(int)S.size();i++) extend(S[i]);
 	}
 
 	// 统计出现次数，支持重复调用，时间 O(n)。
@@ -95,3 +101,5 @@ struct DensePAM{
 };
 
 using PAM=DensePAM<>;
+
+#endif

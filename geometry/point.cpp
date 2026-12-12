@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_GEOMETRY_POINT_CPP
+#define OTOMACHI_GEOMETRY_POINT_CPP
 
 ////////////////////////////////////////////////////////////////
 //
@@ -116,3 +117,5 @@ template<class T>
 Point<long double> rotate_vec(Point<T> v,long double angle){
 	return v.rotate(angle);
 }
+
+#endif

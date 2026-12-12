@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_NUMBER_THEORY_DIVISOR_TRANSFORM_CPP
+#define OTOMACHI_NUMBER_THEORY_DIVISOR_TRANSFORM_CPP
+
 // 数论变换，下标为 1..n；a[0] 占位。T 支持加、减和乘法。
 // DivisorTransform t(3); auto c=t.gcd_convolution(vector<int>{0,1,2,3}, {0,1,2,3});
 // c[k]=sum_{gcd(i,j)=k} a[i]*b[j]；lcm_convolution 只返回下标不超过 n 的项。
@@ -62,3 +65,5 @@ struct DivisorTransform{
 		return a;
 	}
 };
+
+#endif

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_NUMBER_THEORY_BASIC_HPP
+#define OTOMACHI_NUMBER_THEORY_BASIC_HPP
 
 // 扩展 number-theory/congruences.cpp
 struct COE;
@@ -7,7 +8,7 @@ struct LinearSieve;
 // 扩展结束
 
 // using NT=NumberTheory; auto x=NT::pow_mod(-2,5,13); // x=7
-// 基础部分可直接粘贴。其余方法按注释选取对应文件，保留原来的全局接口。
+// 基础部分含最大公约数、模幂和扩展欧几里得。其余方法见对应文件。
 struct NumberTheory{
 	using ll=long long;
 	using ull=unsigned long long;
@@ -98,3 +99,23 @@ struct NumberTheory{
 	static ll prime_count(ll n);
 	// 扩展结束
 };
+
+// 扩展 number-theory/linear-sieve.cpp number-theory/pollard-rho.cpp
+// 同一短名兼容 is_prime[n] 查筛表和 is_prime(n) 做 64 位素性测试。
+namespace prime_query_detail{
+struct Query{
+	bool operator()(unsigned long long n) const;
+	static vector<char> &table();
+
+	char &operator[](size_t i) const{return table()[i];}
+	size_t size() const{return table().size();}
+	bool empty() const{return table().empty();}
+	auto begin() const{return table().begin();}
+	auto end() const{return table().end();}
+	operator vector<char> &() const{return table();}
+};
+inline constexpr Query is_prime{};
+} // 命名空间 prime_query_detail
+// 扩展结束
+
+#endif

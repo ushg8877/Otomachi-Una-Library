@@ -10,6 +10,11 @@
 #include "graph/matching/bipartite.cpp"
 #include "graph/dijkstra.cpp"
 #include "generic/shortest-path.hpp"
+#ifdef OTOMACHI_GRAPH_BASIC_HPP
+template<bool D=false> using BenchGraph=Graph<D,0>;
+#else
+template<bool D=false> using BenchGraph=Graph<D>;
+#endif
 mt19937 rng(12417);
 
 int rnd(int n){return rng()%n;}
@@ -32,8 +37,8 @@ ull hash_vec(const V &v){
 int main(){
 	{
 		int n=75000,m=500000;
-		Graph<true> g(n);
-		Graph<> h(n);
+		BenchGraph<true> g(n);
+		BenchGraph<> h(n);
 		Dijkstra d;
 		d.setRange(0,n-1);
 		d.setS(0);
@@ -57,7 +62,7 @@ int main(){
 		bench("Lowlink",[&]{return hash_vec(h.bridges());});
 	}
 	{
-		Graph<true> g(410);
+		BenchGraph<true> g(410);
 		for(int i=0;i<60000;i++) g.add_edge(rnd(g.n),rnd(g.n),rnd(40000));
 		bench("Floyd",[&]{
 			auto f=g.floyd();
@@ -65,18 +70,18 @@ int main(){
 			for(auto &x:f) s+=hash_vec(x);
 			return s;
 		});
-		Graph<> h(330);
+		BenchGraph<> h(330);
 		for(int i=0;i<4800;i++) h.add_edge(rnd(h.n),rnd(h.n),rnd(200));
 		bench("GlobalMinCut",[&]{return h.global_min_cut().first;});
 		bench("SpanningTrees",[&]{return h.count_spanning_trees();});
 		bench("Steiner",[&]{return h.steiner_tree({10,11,12,13,14,15,16,17,18,19,20});});
-		Graph<> r(170);
+		BenchGraph<> r(170);
 		for(int i=0;i<2500;i++) r.add_edge(rnd(r.n),rnd(r.n),1000+rnd(200));
 		bench("MinCycle",[&]{return r.min_cycle().value();});
 	}
 	{
 		int n=35000;
-		Graph<true> g(n*2+2);
+		BenchGraph<true> g(n*2+2);
 		Bipartite_Matching bm;
 		bm.setN(n,n);
 		Dinic<ll> din(g.n);
@@ -96,7 +101,11 @@ int main(){
 	}
 	{
 		int n=150000;
+#ifdef OTOMACHI_TREE_BASIC_HPP
+		Tree t(n,0);
+#else
 		Tree t(n);
+#endif
 		for(int i=1;i<n;i++) t.add_edge(i,rnd(i),rnd(123));
 		bench("HLD",[&]{
 			t.hld_init();

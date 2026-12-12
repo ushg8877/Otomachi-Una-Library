@@ -4,7 +4,9 @@ Otomachi Una 的 XCPC 算法模板库。使用 GNU C++17 或更新标准。
 
 ## 选模板
 
-从对应目录的 `basic.hpp` 看结构体。常用操作直接写在类里，其余方法只声明，每组声明上方标了实现文件。图、树、字符串、序列和几何的 `all.hpp` 会引入本类的全部扩展。使用旧路径的脚本可继续运行，手写 `#include` 请查[迁移表](PATHS.md)。
+把所需文件整份粘到 [basic/template.cpp](basic/template.cpp) 的 `main` 前就能用。依赖已经内嵌，公共代码有独立的防重宏，同一份代码里可以混贴多种算法。
+
+从对应目录的 `basic.hpp` 看结构体。常用操作直接写在类里，其余方法只声明，每组声明上方标了实现文件。图、树、字符串、序列和几何的 `all.hpp` 会引入本类的全部扩展。旧路径请查[迁移表](PATHS.md)。
 
 | 分类 | 基础结构体 | 按题目选择实现 |
 | --- | --- | --- |
@@ -13,7 +15,7 @@ Otomachi Una 的 XCPC 算法模板库。使用 GNU C++17 或更新标准。
 | [字符串](string/basic.hpp) | `cp::String`，读写、访问、回文判定 | [KMP 与 Z](string/kmp.hpp) · [Manacher](string/manacher.hpp) · [哈希](string/hash.hpp) · [后缀数组](string/suffix.hpp) · [最小表示](string/lyndon.hpp) · [SAM](string/automaton/sam.hpp) · [PAM](string/automaton/pam.hpp) · [AC](string/automaton/ac.hpp) |
 | [序列](sequence/basic.hpp) | `cp::Sequence<T>`，排序、差分、前后缀、离散化 | [统计](sequence/stats.hpp) · [单调栈和滑窗](sequence/window.hpp) · [子序列](sequence/dp.hpp) · [区间查询](sequence/range.hpp) · [置换](sequence/permutation.hpp) · [位运算](sequence/bit.hpp) |
 | [网格](algorithm/basic.hpp) | `Grid<T>`，读入、旋转、翻转、邻居 | [二维前缀和与差分](algorithm/grid-prefix.hpp) · [搜索](algorithm/grid-bfs.hpp) |
-| [数据结构](data-structure/basic.hpp) | `DSU`，旧版点从 1 编号 | [枚举连通块](data-structure/disjoint-set.cpp) · [泛型并查集](generic/dsu.hpp) · [线段树](generic/range.hpp) |
+| [数据结构](data-structure/basic.hpp) | `DSU`，点号默认从 1 开始 | [枚举连通块](data-structure/disjoint-set.cpp) · [泛型并查集](generic/dsu.hpp) · [线段树](generic/range.hpp) |
 | [组合数学](math/basic.hpp) | `ModInt<P>` 和 `Comb<Mint>`，排列与组合 | [Lucas 与卡特兰数](math/comb-lucas.hpp) · [斯特林数](math/stirling.hpp) · [合数模组合数](math/composite-binomial.cpp) |
 | [数论](number-theory/basic.hpp) | `NumberTheory`，最大公约数、快速幂、扩展欧几里得 | [同余方程](number-theory/congruences.cpp) · [分解质因数](number-theory/pollard-rho.cpp) · [原根和模平方根](number-theory/modular-roots.cpp) |
 | [多项式](polynomial/basic.hpp) | `cp::Polynomial<T>`，系数、求值、求导、加减 | [FFT](polynomial/fft.hpp) · [NTT](polynomial/ntt.hpp) · [FWT](polynomial/fwt.hpp) · [形式幂级数](polynomial/fps.hpp) · [BM](polynomial/bm.hpp) · [递推](polynomial/recurrence.hpp) |
@@ -22,29 +24,40 @@ Otomachi Una 的 XCPC 算法模板库。使用 GNU C++17 或更新标准。
 | [数据生成](gen/basic.hpp) | `Random`，可直接调用 `rnd(l,r)` | [可运行的生成器](gen/gen.cpp) |
 | [基础工具](basic/basic.hpp) | `compress<T,0>`，原地离散化 | [比赛底稿](basic/template.cpp) · [快读快写](basic/fast-io.cpp) · [完整调试输出](basic/debug.cpp) |
 
-### 已经有了基础类，怎么再加一个算法
+## 怎么选下标
 
-例如先贴 [字符串基础类](string/basic.hpp)，写到一半要查后缀数组。可以从 [suffix.hpp](string/suffix.hpp) 的本地引用之后开始贴，也可以让脚本补齐尚未贴过的依赖。所有定义都放在 `main` 前。
+每份模板单独设置起点。同一道题里，可以用 1 到 n 的点号，同时用从 0 开始的字符串和多项式。
 
-```powershell
-python tools/assemble.py --fragment string/basic.hpp
-python tools/assemble.py --after string/basic.hpp string/suffix.hpp
-```
+| 模板 | 默认 | 切换写法 |
+| --- | --- | --- |
+| 图、树 | 1 | `Graph<true,0> g(n)`、`Tree t(n,0)` |
+| 传统并查集、树剖及多数单项图模板 | 1 | `dsu.setN(n,0)`。支持任意左右端点的模板仍可用 `setRange(l,r)` |
+| 生成器的图、树、排列 | 1 | `gen_permutation(n,0)`，图和树的生成函数末尾传 0 |
+| 序列、字符串、网格、点集 | 0 | `cp::Sequence<int,1> a{3,1,2}`、`cp::String s("aba",1)`、`Grid<int,1> g(h,w)`、`PointSet<int> p(points,1)` |
+| 泛型区间结构、树上路径 | 0 | `cp::Fenwick<int,1>`、`cp::SegTree<int,plus<int>,1>`、`cp::HLD<Info,1>` |
+| 多项式 | 0 | `cp::Polynomial<int,1>` 可以改变访问位置。`coeff(i)` 始终取第 i 次项 |
+
+- 图和树的 `read_edge(m,off)` 可单独指定输入编号，默认跟随对象。`g[u]` 遍历邻边，`g.edge(id)` 查边，`d[u]` 查距离。`g.adj` 和 `g.edges` 是从 0 开始的底层存储。给泛型最短路传图时可写 `cp::dijkstra<cp::AdditiveDist<ll>>(g,s,g.base)`。
+- `Sequence` 和 `String` 接收原数组或原串，不需要占位符。返回的向量紧凑存放，其中的位置随起点变化。序列建出的区间结构继承起点，`kth(l,r,k)` 的三个参数也跟随它。前缀长度、位号、幂次等仍用数学定义。
+- 树与网格按点或坐标访问的数组保留占位。`TreeLayoutBase<1>` 接收紧凑的 n 项父亲表，从 `Tree t(n)` 转换时传 `vector<int>(t.parent.begin()+1,t.parent.end())`。区间查询通常为闭区间，网格矩形为左闭右开。
+- 单项模板保留原有惯例，如 `Dinic<ll> f(n,1)` 显式选 1，默认用 0。旧版字符串自动机默认带前导占位，传 `off=0` 可用原串。具体重载见各文件注释。
+
+## 直接粘贴
+
+例如把 [后缀数组](string/suffix.hpp) 和 [最长上升子序列](sequence/dp.hpp) 整份粘在 `main` 前。已经贴过基础类也可以直接追加。
 
 ```cpp
 cp::String s("banana");
-auto a=s.suffix_array(); // a.sa 为 {5,3,1,0,4,2}
+auto sa=s.suffix_array(); // sa.sa 为 {5,3,1,0,4,2}
+cp::Sequence<int,1> a{3,1,2};
+auto sub=a.lis(); // sub.indices 为 {2,3}
 ```
 
-如果开题时就知道要用哪些算法，直接写 `python tools/assemble.py string/suffix.hpp -o solve.cpp`。这样会自动带上底稿，删掉未选中的接口声明。希望之后还能追加实现时，加 `--keep-interfaces`。用 `--after` 可以重复指定已粘贴的模块。
+同名实现可以共存。混用时显式写 `ntt::poly`、`ntt_fast::poly`、`static_mod::mint` 或 `dynamic_mod::mint` 等限定名。旧短名优先指向先粘贴的版本。[泛型接口速查](generic/README.md) · [可运行示例](generic/examples.cpp)
 
-## 如何使用
+## 可选的拼接工具
 
-以 [basic/template.cpp](basic/template.cpp) 为底稿，在 `main` 前加入需要的算法。标准库由底稿统一引入。新写的 `cp` 模块、`Graph` 和 `Tree` 从 0 编号，读边默认减去 `off=1`。旧版单项模板保留原下标，特别是 `setN(n)` 常表示 1 到 n。区间端点以各模板的接口注释为准。
-
-- **按需拼成单文件**。在库根目录运行下面的命令，[assemble.py](tools/assemble.py) 会按依赖顺序插入所选片段、去重并写入新文件。省略 `-o` 时输出到标准输出。需要 Python 3。生成的 C++ 文件可以单独复制到评测机。
-- **直接粘贴**。按文件注释先放依赖，再放算法。例如 `string/runs.cpp` 需要依次放入 `data-structure/linear-rmq.cpp` 和 `string/suffix-array.cpp`。同名的 `mint`、`poly`、`segt` 实现各选一份。
-- **在本地包含**。用 `#include "sequence/dp.hpp"` 即可调用 `cp::Sequence<int> a{3,1,2}; auto s=a.lis();`。只用基础操作时用 [sequence/basic.hpp](sequence/basic.hpp)，需要全部扩展时用 [sequence/all.hpp](sequence/all.hpp)。[泛型接口速查](generic/README.md) · [可运行示例](generic/examples.cpp)
+[assemble.py](tools/assemble.py) 可以自动去重和裁掉未选算法的声明。`--keep-interfaces` 保留接口，`--fragment` 只输出片段，`--after` 跳过已经贴过的部分。维护公共代码时，在原文件的同名宏段中修改，运行 `python tools/assemble.py --sync` 更新副本，`--check` 检查一致性。
 
 ```powershell
 python tools/assemble.py tree/basic.hpp sequence/dp.hpp -o solve.cpp
@@ -114,7 +127,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 .\gen.exe 42
 ```
 
-可省略种子以使用时钟初始化。已有程序可继续包含 [gen/gen.h](gen/gen.h)，复制这个兼容头时，请将 `gen.cpp` 放在它旁边。
+可省略种子以使用时钟初始化。已有程序可以直接粘贴 [gen/gen.h](gen/gen.h)。
 `rnd()` 返回 64 位无符号随机数，`rnd(l,r)` 在闭区间内均匀取整数，`rnd.set(seed)` 固定种子。
 `gen_tree(n)` 返回点编号为 1 到 n 的随机树边集。
 
@@ -154,7 +167,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 图论
 
-- [graph/basic.hpp](graph/basic.hpp)　`Graph<> g(n)` 建无向图，`Graph<true> g(n)` 建有向图。`g.read_wedge(m)` 默认读入 1-based 端点，后续查询用 0-based 点号。按接口前的路径引入扩展。旧版全部方法可用 [graph/all.hpp](graph/all.hpp)。
+- [graph/basic.hpp](graph/basic.hpp)　`Graph<> g(n)` 建无向图，`Graph<true> g(n)` 建有向图。`g.read_wedge(m)` 默认读入 1-based 端点，后续查询也用 1-based 点号。按接口前的路径引入扩展。旧版全部方法可用 [graph/all.hpp](graph/all.hpp)。
 - [graph/01-bfs.cpp](graph/01-bfs.cpp)
 - [graph/bfs.cpp](graph/bfs.cpp)
 - [graph/block-cut-tree.cpp](graph/block-cut-tree.cpp)
@@ -186,7 +199,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 字符串
 
-[cp::String](string/basic.hpp) 从 0 编号，直接使用普通字符串。要对一般序列调用这些算法，选 [sequence/string.hpp](sequence/string.hpp)。下面单独列出的旧版字符串模板使用各自的编号约定。
+[cp::String](string/basic.hpp) 默认从 0 编号，直接使用普通字符串。要对一般序列调用这些算法，选 [sequence/string.hpp](sequence/string.hpp)。下面单独列出的旧版字符串模板使用各自的编号约定。
 
 `AC`、`SAM`、`GSAM`、`PAM` 默认处理带前导空格的小写字符串。连续字符集可写成 `DenseAC<10,'0'>` 或 `DenseSAM<256,0>`。大字符集也可以使用 [稀疏自动机](sequence/string.hpp)。`border(s,0)`、`z_function(s,0)`、`Manacher::build(s,0)` 支持普通 0-based 串。
 
@@ -229,8 +242,8 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 - [number-theory/segmented-sieve.cpp](number-theory/segmented-sieve.cpp)　分段枚举闭区间内的质数，可逐项回调。
 - [number-theory/divisor-transform.cpp](number-theory/divisor-transform.cpp)　约数与倍数变换、GCD 和 LCM 卷积。下标 0 占位。
 - [number-theory/prime-count.cpp](number-theory/prime-count.cpp)　`Prime_Count` 在 `setN(n)` 后查询整除分块端点的质数个数。
-- [number-theory/congruences.cpp](number-theory/congruences.cpp)　扩展欧几里得、CRT / exCRT、最小非负离散对数 BSGS / exBSGS。先粘贴 [modular-arithmetic.cpp](number-theory/modular-arithmetic.cpp)。
-- [number-theory/modular-roots.cpp](number-theory/modular-roots.cpp)　最小原根和 Cipolla 模平方根。先粘贴 [pollard-rho.cpp](number-theory/pollard-rho.cpp)，其中 `is_prime`、`factor`、`divisors` 支持无符号 64 位整数（分解与求约数要求正整数）。
+- [number-theory/congruences.cpp](number-theory/congruences.cpp)　扩展欧几里得、CRT / exCRT、最小非负离散对数 BSGS / exBSGS。已内嵌 [modular-arithmetic.cpp](number-theory/modular-arithmetic.cpp)。
+- [number-theory/modular-roots.cpp](number-theory/modular-roots.cpp)　最小原根和 Cipolla 模平方根。已内嵌 [pollard-rho.cpp](number-theory/pollard-rho.cpp)，其中 `is_prime`、`factor`、`divisors` 支持无符号 64 位整数（分解与求约数要求正整数）。
 - [number-theory/min25-sieve.cpp](number-theory/min25-sieve.cpp)　通用 `min25_sum`，传入质数处的函数分解和质数幂处的取值；文件开头给出欧拉函数前缀和示例。
 - [number-theory/dujiao-sieve.cpp](number-theory/dujiao-sieve.cpp)
 - [number-theory/floor-sum.cpp](number-theory/floor-sum.cpp)　`floor_sum(n,m,a,b)` 对 i=0 到 n−1 求和，`floor_sum(l,r,a,b,m)` 对非负闭区间求和。a、b 可为负数，结果为 `__int128`。
@@ -241,7 +254,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 多项式
 
-基础版与完整版任选一份。手动粘贴带 `-fast` 的版本时需在底稿加 `#include <immintrin.h>` 并确认目标支持所需指令集。拼接工具会为这些版本引入该头。
+基础版与完整版可混贴。使用带 `-fast` 的版本须确认目标支持对应指令集。Windows 上的 MinGW GCC 14.1 用 `-O2` 编译，`-O0` 下可能出现 AVX 栈对齐错误，调试时可用普通版。
 
 - [polynomial/fwt.cpp](polynomial/fwt.cpp)
 - [polynomial/int64.cpp](polynomial/int64.cpp)
@@ -259,7 +272,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 - [geometry/closest-pair.cpp](geometry/closest-pair.cpp)　`closest_pair(points)` 在 O(n log n) 时间内返回原数组的最近点对下标。
 - [geometry/polygon.cpp](geometry/polygon.cpp)　向量旋转、线段距离与交点、中垂线、多边形有向面积与周长、点在简单多边形内判定。严格凸包可用 `locate_convex(q)` 在 O(log n) 时间内定位。点与向量沿用 [Point](geometry/point.cpp)，极角排序用 [cmp](geometry/basic.cpp)。
 - [geometry/calipers.cpp](geometry/calipers.cpp)　把 [convex](geometry/convex-hull.cpp) 的结果传给 `hull_diameter` 或 `min_area_rectangle`，线性求凸包直径端点或最小面积外接矩形。半平面交沿用 [half_plane_intersection](geometry/half-plane.cpp)。
-- [geometry/circle.cpp](geometry/circle.cpp)　圆与直线或圆的交点、相交面积、切线、随机增量最小覆盖圆。依赖与粘贴顺序见文件首行。
+- [geometry/circle.cpp](geometry/circle.cpp)　圆与直线或圆的交点、相交面积、切线、随机增量最小覆盖圆。公共代码已内嵌。
 - [geometry/point.cpp](geometry/point.cpp)
 - [geometry/basic.cpp](geometry/basic.cpp)
 - [geometry/convex-hull.cpp](geometry/convex-hull.cpp)

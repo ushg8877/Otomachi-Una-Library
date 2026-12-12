@@ -1,11 +1,16 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_DEQUE_CPP
+#define OTOMACHI_DATA_STRUCTURE_DEQUE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/data-structure/deque.cpp
 //
 ////////////////////////////////////////////////////////////////
-template<typename T>
+template<typename T,int Base=0>
 struct Deque{
+	static_assert(Base==0||Base==1);
+
 private:
 	vector<T> a;
 	int l=0,n=0;
@@ -104,24 +109,24 @@ public:
 		l=n=0;
 	}
 
-	// 下标从 0 开始，随机访问 O(1)。
+	// 下标从 Base 开始，随机访问 O(1)。
 	decltype(auto) operator[](int i){
-		assert(0<=i&&i<n);
-		return a[id(i)];
+		assert(Base<=i&&i-Base<n);
+		return a[id(i-Base)];
 	}
 
 	decltype(auto) operator[](int i) const{
-		assert(0<=i&&i<n);
-		return a[id(i)];
+		assert(Base<=i&&i-Base<n);
+		return a[id(i-Base)];
 	}
 
-	decltype(auto) front(){return (*this)[0];}
+	decltype(auto) front(){return (*this)[Base];}
 
-	decltype(auto) front() const{return (*this)[0];}
+	decltype(auto) front() const{return (*this)[Base];}
 
-	decltype(auto) back(){return (*this)[n-1];}
+	decltype(auto) back(){return (*this)[n-1+Base];}
 
-	decltype(auto) back() const{return (*this)[n-1];}
+	decltype(auto) back() const{return (*this)[n-1+Base];}
 
 	// 均摊 O(1)，按值传参支持 q.push_back(q.front())。
 	void push_back(T x){
@@ -179,3 +184,5 @@ public:
 /////////////////////////
 // T 需支持默认构造和移动操作。
 // 扩容后原有引用失效，弹出元素时不缩容。
+
+#endif

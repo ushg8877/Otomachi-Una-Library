@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_RANGE_ADD_MIN_CPP
+#define OTOMACHI_DATA_STRUCTURE_SEGMENT_TREE_RANGE_ADD_MIN_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -269,3 +272,5 @@ public:
 /////////////////////////
 // 谓词必须单调，且对单位元返回真。
 // 自定义类型需显式给出空区间的初值。
+
+#endif

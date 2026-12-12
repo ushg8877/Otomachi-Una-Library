@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_PRIORITY_QUEUE_TWO_STACKS_CPP
+#define OTOMACHI_DATA_STRUCTURE_PRIORITY_QUEUE_TWO_STACKS_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -94,3 +97,5 @@ public:
 // 模板结束 data-structure/priority-queue-two-stacks.cpp
 /////////////////////////
 // 用到底稿中的 chkmin，每次询问前先调用 prep()。
+
+#endif

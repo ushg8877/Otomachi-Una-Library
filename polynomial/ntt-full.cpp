@@ -1,9 +1,14 @@
+#ifndef OTOMACHI_POLYNOMIAL_NTT_FULL_CPP
+#define OTOMACHI_POLYNOMIAL_NTT_FULL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/ntt-full.cpp
 //
 ////////////////////////////////////////////////////////////////
+// ntt_full::poly f{1,2},g{3,4}; auto h=f*g;
+namespace ntt_full{
 template<unsigned _M>
 struct ModInt{
 	static constexpr unsigned MOD=_M;
@@ -207,6 +212,8 @@ struct poly:vector<mint>{
 		return ans;
 	}
 };
+
+using Poly=poly;
 
 // NTT 单位根与蝶形更新所用的比值。
 constexpr unsigned MO=998244353U;
@@ -459,9 +466,9 @@ poly inv(poly f){
 
 poly integ(poly f){
 	int n=f.size();
-	::init(n);
+	ntt_full::init(n);
 	f.resize(n+1);
-	for(int i=n;i>=1;i--) f[i]=f[i-1]*::iv[i];
+	for(int i=n;i>=1;i--) f[i]=f[i-1]*ntt_full::iv[i];
 	f[0]=0;
 	return f;
 }
@@ -901,7 +908,7 @@ private:
 
 	void eval_rem(poly a,int u,int l,int r,poly &ans) const{
 		if(r-l<32){
-			for(int i=l;i<=r;i++) ans[i]=::eval(a,x[i]);
+			for(int i=l;i<=r;i++) ans[i]=ntt_full::eval(a,x[i]);
 			return;
 		}
 		int m=(l+r)>>1,v=u+2*(m-l+1);
@@ -950,7 +957,7 @@ public:
 		poly ans(n);
 		if(!n||f.empty()) return ans;
 		if(n<=32||f.size()<=32){
-			for(int i=0;i<n;i++) ans[i]=::eval(f,x[i]);
+			for(int i=0;i<n;i++) ans[i]=ntt_full::eval(f,x[i]);
 			return ans;
 		}
 		int m=f.size();
@@ -1303,5 +1310,37 @@ poly stirling_col(int n,int k,int kind=2,bool sign=false){
 	return a;
 }
 
-// 已内置 mint，请勿重复粘贴其他 mint 或 poly 实现。
 // 变换中用到的阶乘必须可逆。
+} // 命名空间 ntt_full
+
+// 同名短写归最先粘贴的版本。混用时用 ntt_full:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using ntt_full::coef,ntt_full::kth,ntt_full::pow_trunc,ntt_full::prod;
+using ntt_full::compose_exp,ntt_full::binom_transform,ntt_full::binom_involution;
+using ntt_full::diff,ntt_full::integ,ntt_full::ln,ntt_full::exp,ntt_full::FFT_MAX;
+using ntt_full::fft,ntt_full::ifft,ntt_full::sqrt,ntt_full::divmod,ntt_full::MO,ntt_full::MO2;
+using ntt_full::FFT_ROOTS,ntt_full::INV_FFT_ROOTS,ntt_full::FFT_RATIOS,ntt_full::INV_FFT_RATIOS;
+using ntt_full::poly,ntt_full::Poly;
+using ntt_full::PolyGCD,ntt_full::bm,ntt_full::eval,ntt_full::eval_deriv;
+using ntt_full::PolyTree,ntt_full::PolyComp,ntt_full::interp,ntt_full::compose,ntt_full::revert;
+using ntt_full::stirling_transform,ntt_full::stirling_col,ntt_full::stirling1,ntt_full::stirling2;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using ntt_full::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using ntt_full::mint,ntt_full::MOD,ntt_full::fac,ntt_full::ifac,ntt_full::iv,ntt_full::C,ntt_full::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using ntt_full::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using ntt_full::inv;
+#endif
+
+#endif

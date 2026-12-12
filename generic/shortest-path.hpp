@@ -1,8 +1,10 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_SHORTEST_PATH_HPP
+#define OTOMACHI_GENERIC_SHORTEST_PATH_HPP
 
 namespace cp{
 
-// adj[u] 可遍历，边 e 至少有 int to。可直接传图模板的 g.adj，点号从 0 开始。
+// adj[u] 可遍历，边 e 至少有 int to。传 g 时指定 g.base，传底层 g.adj 时统一用 0 起点。
+// 邻接表和返回的逐点数组均长 n+base，默认 base=0。base=1 时下标 0 留空。
 // Dist::zero() 是起点，Dist::inf() 严格大于全部有限标号。仅用 < 比较。
 // extend(d,e) 须保序，等价的标号经同一条边后仍等价。默认调用 d.extend(e)。
 // 以上条件保证每点只保留一个最佳标号即可。多个不可比的 Pareto 状态须拆点。
@@ -40,16 +42,17 @@ template<class Dist>
 struct PathLabels{
 	std::vector<Dist> dist;
 	std::vector<int> parent;
-	int source;
+	int source,base;
 
-	PathLabels(int n,int s):dist(n,Dist::inf()),parent(n,-1),source(s){
-		assert(0<=s&&s<n);
+	PathLabels(int n,int s,int first=0)
+	    :dist(n+first,Dist::inf()),parent(n+first,-1),source(s),base(first){
+		assert((base==0||base==1)&&base<=s&&s<n+base);
 		dist[s]=Dist::zero();
 	}
 
 	// 一条最优路径（含起终点）。不可达返回空序列。
 	std::vector<int> path_to(int t) const{
-		assert(0<=t&&t<(int)dist.size());
+		assert(base<=t&&t<(int)dist.size());
 		if(!(dist[t]<Dist::inf())) return {};
 		std::vector<int> path;
 		for(int v=t;;v=parent[v]){
@@ -67,9 +70,9 @@ struct PathLabels{
 // std::vector<std::vector<cp::PathEdge<int>>> g{{{1,0},{2,1}},{{2,1}},{}};
 // auto d=cp::dijkstra<D>(g,0); // d.dist[2].value == 1
 template<class Dist,class Adj,class Extend=ExtendDistance>
-PathLabels<Dist> dijkstra(const Adj &adj,int s,Extend extend={}){
+PathLabels<Dist> dijkstra(const Adj &adj,int s,Extend extend={},int base=0){
 	int n=(int)adj.size();
-	PathLabels<Dist> result(n,s);
+	PathLabels<Dist> result(n-base,s,base);
 
 	// 四叉堆只保存点号。原位降低键值，堆长至多为 n，大型 Dist 无需随堆交换。
 	std::vector<int> heap,pos(n,-1);
@@ -124,13 +127,20 @@ PathLabels<Dist> dijkstra(const Adj &adj,int s,Extend extend={}){
 	return result;
 }
 
+// 使用默认转移时可直接传起点编号方式，如 dijkstra<D>(g,1,1)。
+// 自定义转移时将 base 放在最后，如 dijkstra<D>(g,1,extend,1)。
+template<class Dist,class Adj>
+PathLabels<Dist> dijkstra(const Adj &adj,int s,int base){
+	return dijkstra<Dist>(adj,s,ExtendDistance{},base);
+}
+
 // 0-1 BFS 按层从 deque 两端扩展，O(n+m)。cost01(e) 须返回 0 或 1。
 // Dist 的次序须等同于累计 1 边数的次序（同层等价）。有次级优化目标时用 dijkstra。
 // 例：auto d=cp::zero_one_bfs<D>(g,0,[](auto e){return e.w;}); // d.dist[2].value == 1
 template<class Dist,class Adj,class Cost01,class Extend=ExtendDistance>
-PathLabels<Dist> zero_one_bfs(const Adj &adj,int s,Cost01 cost01,Extend extend={}){
+PathLabels<Dist> zero_one_bfs(const Adj &adj,int s,Cost01 cost01,Extend extend={},int base=0){
 	int n=(int)adj.size();
-	PathLabels<Dist> result(n,s);
+	PathLabels<Dist> result(n-base,s,base);
 	std::deque<int> q{s};
 	std::vector<char> done(n);
 	while(!q.empty()){
@@ -155,14 +165,19 @@ PathLabels<Dist> zero_one_bfs(const Adj &adj,int s,Cost01 cost01,Extend extend={
 	return result;
 }
 
+template<class Dist,class Adj,class Cost01>
+PathLabels<Dist> zero_one_bfs(const Adj &adj,int s,Cost01 cost01,int base){
+	return zero_one_bfs<Dist>(adj,s,std::move(cost01),ExtendDistance{},base);
+}
+
 // SPFA 可处理负权。只检查起点可达部分。候选严格改善且见证游走达到 n 条边时返回 nullopt。
 // 在普通加法距离下这等价于存在可达负环。对自定义 Dist，此信号表示出现严格改善的环；
 // 使用者应保证这种环使问题无有限最优解（需要有限次绕环的模型应先将次数计入状态）。
 // 例：auto d=cp::spfa<D>(g,0); if(d) { auto p=d->path_to(2); }
 template<class Dist,class Adj,class Extend=ExtendDistance>
-std::optional<PathLabels<Dist>> spfa(const Adj &adj,int s,Extend extend={}){
+std::optional<PathLabels<Dist>> spfa(const Adj &adj,int s,Extend extend={},int base=0){
 	int n=(int)adj.size();
-	PathLabels<Dist> result(n,s);
+	PathLabels<Dist> result(n-base,s,base);
 	std::vector<int> length(n);
 	std::vector<char> queued(n);
 	std::deque<int> q{s};
@@ -175,7 +190,7 @@ std::optional<PathLabels<Dist>> spfa(const Adj &adj,int s,Extend extend={}){
 			int v=e.to;
 			Dist cand=extend(result.dist[u],e);
 			if(cand<result.dist[v]){
-				if(length[u]+1>=n) return std::nullopt;
+				if(length[u]+1>=n-base) return std::nullopt;
 				length[v]=length[u]+1;
 				result.dist[v]=std::move(cand);
 				result.parent[v]=u;
@@ -191,6 +206,11 @@ std::optional<PathLabels<Dist>> spfa(const Adj &adj,int s,Extend extend={}){
 		}
 	}
 	return result;
+}
+
+template<class Dist,class Adj>
+std::optional<PathLabels<Dist>> spfa(const Adj &adj,int s,int base){
+	return spfa<Dist>(adj,s,ExtendDistance{},base);
 }
 
 template<class Count>
@@ -222,10 +242,10 @@ WalkCounts<Count> count_optimal_walks(const Adj &adj,const PathLabels<Dist> &d,E
 			if(!(cand<d.dist[v])&&!(d.dist[v]<cand)) visit(v);
 		}
 	};
-	for(int u=0;u<n;++u) for_tight(u,[&](int v){++indegree[v];});
+	for(int u=d.base;u<n;++u) for_tight(u,[&](int v){++indegree[v];});
 	WalkCounts<Count> res{std::vector<Count>(n,Count(0)),std::vector<char>(n)};
 	res.ways[d.source]=Count(1);
-	for(int u=0;u<n;++u)
+	for(int u=d.base;u<n;++u)
 		if(!indegree[u]) q.push_back(u);
 	for(std::size_t i=0;i<q.size();++i){
 		int u=q[i];
@@ -234,9 +254,11 @@ WalkCounts<Count> count_optimal_walks(const Adj &adj,const PathLabels<Dist> &d,E
 			if(!--indegree[v]) q.push_back(v);
 		});
 	}
-	for(int u=0;u<n;++u)
+	for(int u=d.base;u<n;++u)
 		if(indegree[u]) res.infinite[u]=true;
 	return res;
 }
 
 } // 命名空间 cp
+
+#endif

@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_GRAPH_TWO_SAT_CPP
+#define OTOMACHI_GRAPH_TWO_SAT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,6 +8,7 @@
 //
 ////////////////////////////////////////////////////////////////
 struct two_sat{
+	int base=1;
 	int tot=0,scnt=0,top=0,n=0;
 	vector<int> low,dfn,stk,bel;
 	vector<vector<int>> edg;
@@ -13,11 +17,12 @@ struct two_sat{
 
 	void set(){setN(0);}
 
-	// 清空原有子句，变量下标从 1 开始。
-	void setN(int _n){
-		// 变量 i 的真、假分别对应点 2i-1、2i。
+	// 变量下标从 first 开始。文字点按每个变量先真后假连续编号。
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<(INT_MAX-2)/2);
 		n=_n;
+		base=first;
 		low.assign(2*n+2,0);
 		dfn.assign(2*n+2,0);
 		stk.assign(2*n+2,0);
@@ -59,43 +64,48 @@ struct two_sat{
 					do{
 						y=stk[top--];
 						inq[y]=false;
-						bel[y]=scnt;
+						bel[y]=scnt-1+base;
 					} while(y!=v);
 				}
 			}
 		}
 	}
 
+	int literal(int x,bool value) const{
+		assert(base<=x&&x<n+base);
+		return 2*x-base+!value;
+	}
+
 	vector<int> solve(){
 		// 无解时返回空数组。
-		// 有解时返回长度为 n+1 的数组，a[i] 为变量 i 的一种可行取值。
+		// 有解时返回长度为 n+base 的数组，a[i] 为变量 i 的一种可行取值。
 		tot=scnt=top=0;
 		fill(dfn.begin(),dfn.end(),0);
-		for(int i=1;i<=2*n;i++)
+		for(int i=base;i<2*n+base;i++)
 			if(!dfn[i]) tarjan(i);
-		vector<int> ans(n+1);
-		for(int i=1;i<=n;i++){
-			if(bel[2*i-1]==bel[2*i]) return {};
-			ans[i]=bel[2*i-1]<bel[2*i];
+		vector<int> ans(n+base);
+		for(int i=base;i<n+base;i++){
+			int x=literal(i,true);
+			if(bel[x]==bel[x+1]) return {};
+			ans[i]=bel[x]<bel[x+1];
 		}
 		return ans;
 	}
 
 	// 强制变量为 value，或要求 (x=a) 蕴含 (y=b)。
-	void force(int x,bool value){
-		assert(1<=x&&x<=n);
-		edg[2*x-(!value)].push_back(2*x-value);
-	}
+	void force(int x,bool value){edg[literal(x,!value)].push_back(literal(x,value));}
 
 	void imply(int x,bool a,int y,bool b){add(x,!a,y,b);}
 
 	void add(int x1,int o1,int x2,int o2){
 		// 子句 (x1=o1) 或 (x2=o2)。
-		assert(1<=min(x1,x2)&&max(x1,x2)<=n&&0<=min(o1,o2)&&max(o1,o2)<=1);
-		edg[2*x1-(!o1)].push_back(2*x2-o2);
-		edg[2*x2-(!o2)].push_back(2*x1-o1);
+		assert(0<=min(o1,o2)&&max(o1,o2)<=1);
+		edg[literal(x1,!o1)].push_back(literal(x2,o2));
+		edg[literal(x2,!o2)].push_back(literal(x1,o1));
 	}
 };
 
 // graph/two-sat.cpp 结束
 /////////////////////////
+
+#endif

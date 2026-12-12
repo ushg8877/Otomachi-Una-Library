@@ -1,4 +1,6 @@
-#pragma once
+#ifndef OTOMACHI_BASIC_BASIC_HPP
+#define OTOMACHI_BASIC_BASIC_HPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -79,3 +81,5 @@ struct compress{
 		return I[x-Base];
 	}
 };
+
+#endif

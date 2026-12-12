@@ -1,4 +1,6 @@
-#pragma once
+#ifndef OTOMACHI_GRAPH_DIRECTED_MST_CPP
+#define OTOMACHI_GRAPH_DIRECTED_MST_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -17,24 +19,29 @@ struct Directed_MST{
 		vector<int> id;
 	};
 
+	int base=1;
 	int n=0;
 	vector<edge> e=vector<edge>(1);
 
 	void set(){
+		base=1;
 		n=0;
 		e.assign(1,{});
 	}
 
-	void setN(int _n){
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX);
 		set();
 		n=_n;
+		base=first;
+		e.resize(base);
 	}
 
-	// 点和边均从 1 编号，允许负权、自环和重边。
+	// 点和边均从 base 编号，默认 1。允许负权、自环和重边。
 	// 所求树形图的边从根指向子孙。
 	int add_edge(int u,int v,ll w){
-		assert(1<=min(u,v)&&max(u,v)<=n&&e.size()<INT_MAX);
+		assert(base<=min(u,v)&&max(u,v)<n+base&&e.size()<INT_MAX);
 		int id=e.size();
 		e.push_back({u,v,w});
 		return id;
@@ -115,24 +122,24 @@ private:
 
 public:
 	// 以 S 为根，无解时 ok=false。否则 cost 为 __int128 类型的总权值。
-	// id[v] 为 v 的入边编号，id[S]=0。时间 O((n+m) log(n+1))。
+	// id[v] 为 v 的入边编号，id[S]=base-1。时间 O((n+m) log(n+1))。
 	result solve(int S) const{
-		assert(1<=S&&S<=n);
+		assert(base<=S&&S<n+base);
 		DSU dsu(n);
 		dsu.stk.reserve(n);
 		heap h;
 		h.a.reserve(min<unsigned long long>(e.size(),1ULL*n*n+1));
-		vector<int> rt(n+1),seen(n+1),path(n),q(n),in(n+1);
+		vector<int> rt(n+1),seen(n+1),path(n),q(n),in(n+base,base-1);
 		// 同一对端点只保留最轻的有向边，堆大小不超过 n²。
 		{
-			vector<int> pos(n+2),ids(e.size()),vis(n+1),best(n+1),a;
-			for(int id=1;id<(int)e.size();++id)
+			vector<int> pos(n+2),ids(e.size()),vis(n+1,-1),best(n+1),a;
+			for(int id=base;id<(int)e.size();++id)
 				if(e[id].u!=e[id].v&&e[id].v!=S) ++pos[e[id].v+1];
 			partial_sum(pos.begin(),pos.end(),pos.begin());
 			auto cur=pos;
-			for(int id=1;id<(int)e.size();++id)
+			for(int id=base;id<(int)e.size();++id)
 				if(e[id].u!=e[id].v&&e[id].v!=S) ids[cur[e[id].v]++]=id;
-			for(int v=1;v<=n;v++){
+			for(int v=base;v<n+base;v++){
 				a.clear();
 				for(int i=pos[v];i<pos[v+1];++i){
 					int id=ids[i];
@@ -155,7 +162,7 @@ public:
 		vector<cycle> cyc;
 		__int128 cost=0;
 		seen[S]=-1;
-		for(int s=1;s<=n;s++){
+		for(int s=base;s<n+base;s++){
 			int u=dsu.find(s),top=0;
 			while(!seen[u]){
 				while(rt[u]&&dsu.find(e[h.a[rt[u]].id].u)==u) rt[u]=h.pop(rt[u]);
@@ -167,9 +174,9 @@ public:
 				rt[u]=h.pop(rt[u]);
 				q[top]=id;
 				path[top++]=u;
-				seen[u]=s;
+				seen[u]=s+1;
 				u=dsu.find(e[id].u);
-				if(seen[u]==s){
+				if(seen[u]==s+1){
 					int end=top,t=dsu.stk.size(),r=0,v;
 					do{
 						v=path[--top];
@@ -186,7 +193,7 @@ public:
 		for(int i=(int)cyc.size()-1;i>=0;i--){
 			auto &c=cyc[i];
 			int id=in[c.u];
-			assert(id);
+			assert(id>=base);
 			dsu.rollback(c.t);
 			for(int x:c.e) in[dsu.find(e[x].v)]=x;
 			in[dsu.find(e[id].v)]=id;
@@ -197,3 +204,5 @@ public:
 
 // graph/directed-mst.cpp 结束
 /////////////////////////
+
+#endif

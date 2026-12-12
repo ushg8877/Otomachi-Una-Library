@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_BASIC_GCC_QOJ_CPP
+#define OTOMACHI_BASIC_GCC_QOJ_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -16,3 +19,5 @@
 #pragma GCC target("arch=emeraldrapids,prefer-vector-width=512")
 #endif
 // 仅适用于上述 QOJ 环境，换评测机前请重新核对。
+
+#endif

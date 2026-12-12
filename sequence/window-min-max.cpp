@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_SEQUENCE_WINDOW_MIN_MAX_CPP
+#define OTOMACHI_SEQUENCE_WINDOW_MIN_MAX_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -35,8 +38,8 @@ auto window_project(const vector<T> &a,int k,F cmp,Project project){
 }
 
 template<class T,class F>
-vector<int> window_arg_extreme(const vector<T> &a,int k,F cmp){
-	return window_project(a,k,cmp,[](int i){return i;});
+vector<int> window_arg_extreme(const vector<T> &a,int k,F cmp,int base=0){
+	return window_project(a,k,cmp,[base](int i){return i+base;});
 }
 
 template<class T,class F>
@@ -53,3 +56,5 @@ template<typename T>
 vector<T> window_max(const vector<T> &a,int k){
 	return window_extreme(a,k,greater<T>());
 }
+
+#endif

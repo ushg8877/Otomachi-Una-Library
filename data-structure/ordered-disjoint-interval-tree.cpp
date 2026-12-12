@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_ORDERED_DISJOINT_INTERVAL_TREE_CPP
+#define OTOMACHI_DATA_STRUCTURE_ORDERED_DISJOINT_INTERVAL_TREE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -122,3 +125,5 @@ public:
 // 模板结束 data-structure/ordered-disjoint-interval-tree.cpp
 /////////////////////////
 // 用 add 插入前，请先清除目标区间内的旧段。
+
+#endif

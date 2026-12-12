@@ -1,10 +1,14 @@
+#ifndef OTOMACHI_STRING_KMP_Z_CPP
+#define OTOMACHI_STRING_KMP_Z_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/string/kmp-z.cpp
 //
 ////////////////////////////////////////////////////////////////
-// 省略 off 时兼容 1-based 前导空格。普通字符串和整数序列传 off=0。
+// border 和 z_function 对 string 默认有一个前导占位符，kmp_find 默认直接传原串。
+// off=1 跳过下标 0；off=0 处理全部元素。
 // border(s,0)[i] 是 s[0..i] 的最长真 border 长度。
 template<class Seq>
 vector<int> border(const Seq &s,int off){
@@ -86,3 +90,5 @@ vector<int> kmp_find(const char *s,const Pattern &p,int off=0){
 inline vector<int> kmp_find(const char *s,const char *p,int off=0){
 	return kmp_find(string_view(s),string_view(p),off);
 }
+
+#endif

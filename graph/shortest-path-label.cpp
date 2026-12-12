@@ -1,9 +1,13 @@
+#ifndef OTOMACHI_GRAPH_SHORTEST_PATH_LABEL_CPP
+#define OTOMACHI_GRAPH_SHORTEST_PATH_LABEL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/graph/shortest-path-label.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 点名原样读写。Shortest_Path<int> 既可用 0..n-1，也可用 1..n，无需预设范围。
 // 自定义字典可用 Shortest_Path<string,unordered_map<string,int>>。
 template<typename T=string,class Dictionary=map<T,int>>
 struct Shortest_Path{
@@ -164,3 +168,5 @@ public:
 // graph/shortest-path-label.cpp 结束
 /////////////////////////
 // 边权非负，所有有限距离须小于 LLONG_MAX。
+
+#endif

@@ -1,9 +1,16 @@
+#ifndef OTOMACHI_POLYNOMIAL_MTT_FAST_FULL_CPP
+#define OTOMACHI_POLYNOMIAL_MTT_FAST_FULL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/mtt-fast-full.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 运行需 AVX2 和 FMA。MinGW GCC 14.1 请用 -O2，-O0 下向量临时量可能未按 32 字节对齐。
+// mtt_fast_full::mint::setM(1000000007); 更换模数后需重新构造系数。
+// mtt_fast_full::poly f{1,2},g{3,4}; auto h=f*g;
+namespace mtt_fast_full{
 template<unsigned _M>
 struct ModInt{
 	static_assert(_M==0||(1<_M&&_M<=INT_MAX));
@@ -204,7 +211,7 @@ void ModInt<_M>::setM(unsigned m){
 	NEG_INV_M=-1ULL/m;
 	fac.assign(1,1);
 	ifac.assign(1,1);
-	::iv={0,1};
+	mtt_fast_full::iv={0,1};
 }
 
 // 预处理阶乘到 n，要求 gcd(n!,MOD)=1。
@@ -1128,7 +1135,7 @@ private:
 
 	void eval_rem(poly a,int u,int l,int r,poly &ans) const{
 		if(r-l<32){
-			for(int i=l;i<=r;i++) ans[i]=::eval(a,x[i]);
+			for(int i=l;i<=r;i++) ans[i]=mtt_fast_full::eval(a,x[i]);
 			return;
 		}
 		int m=(l+r)>>1,v=u+2*(m-l+1);
@@ -1177,7 +1184,7 @@ public:
 		poly ans(n);
 		if(!n||f.empty()) return ans;
 		if(n<=32||f.size()<=32){
-			for(int i=0;i<n;i++) ans[i]=::eval(f,x[i]);
+			for(int i=0;i<n;i++) ans[i]=mtt_fast_full::eval(f,x[i]);
 			return ans;
 		}
 		int m=f.size();
@@ -1521,6 +1528,41 @@ poly stirling_col(int n,int k,int kind=2,bool sign=false){
 	return a;
 }
 
-// 先调用 mint::setM(mod)，需 AVX2、FMA 和 <immintrin.h>。
 // FFT 存在舍入风险，需要精确卷积时使用 mtt_exact(f,g)。
 // 变换中用到的阶乘必须可逆。
+} // 命名空间 mtt_fast_full
+
+// 同名短写归最先粘贴的版本。混用时用 mtt_fast_full:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using mtt_fast_full::coef,mtt_fast_full::kth,mtt_fast_full::pow_trunc,mtt_fast_full::prod;
+using mtt_fast_full::compose_exp,mtt_fast_full::binom_transform,mtt_fast_full::binom_involution;
+using mtt_fast_full::diff,mtt_fast_full::integ,mtt_fast_full::ln,mtt_fast_full::exp,mtt_fast_full::FFT_MAX;
+using mtt_fast_full::MTTFFT,mtt_fast_full::mtt_exact;
+using mtt_fast_full::MTTNTT,mtt_fast_full::convolution;
+using mtt_fast_full::poly,mtt_fast_full::Poly;
+using mtt_fast_full::PolyGCD,mtt_fast_full::bm,mtt_fast_full::eval,mtt_fast_full::eval_deriv;
+using mtt_fast_full::PolyTree,mtt_fast_full::PolyComp,mtt_fast_full::interp,mtt_fast_full::compose,
+    mtt_fast_full::revert;
+using mtt_fast_full::stirling_transform,mtt_fast_full::stirling_col,mtt_fast_full::stirling1,
+    mtt_fast_full::stirling2;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using mtt_fast_full::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using mtt_fast_full::mint,mtt_fast_full::MOD,mtt_fast_full::fac,mtt_fast_full::ifac,mtt_fast_full::iv,
+    mtt_fast_full::C,mtt_fast_full::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using mtt_fast_full::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using mtt_fast_full::inv;
+#endif
+
+#endif

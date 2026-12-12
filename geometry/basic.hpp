@@ -1,9 +1,133 @@
-#pragma once
-#include "point.cpp"
+// 已内嵌 geometry/point.cpp
 
-// 手动粘贴时先放 point.cpp，再放以下内容。下标从 0 开始，读坐标不做偏移。
+#ifndef OTOMACHI_GEOMETRY_POINT_CPP
+#define OTOMACHI_GEOMETRY_POINT_CPP
+
+////////////////////////////////////////////////////////////////
+//
+// https://github.com/ushg8877/Otomachi-Una-Library
+// blob/main/geometry/point.cpp
+//
+////////////////////////////////////////////////////////////////
+// 扩展 geometry/line.cpp
+struct Line;
+// 扩展 geometry/segment.hpp
+template<class T>
+struct Segment;
+// 扩展结束
+
+template<typename T=long long>
+struct Point{
+	using calc=conditional_t<is_integral_v<T>,conditional_t<(sizeof(T)<8),long long,__int128>,T>;
+	T x,y;
+
+	Point(T x=0,T y=0):x(x),y(y){}
+
+	template<typename U>
+	explicit Point(const Point<U> &p):x(p.x),y(p.y){}
+
+	friend istream &operator>>(istream &i,Point &p){return i>>p.x>>p.y;}
+
+	friend ostream &operator<<(ostream &o,const Point &p){return o<<p.x<<' '<<p.y;}
+
+	void output(string s="") const{cerr<<"Point "<<s<<": ("<<x<<","<<y<<")"<<endl;}
+
+	long double arg() const{return atan2l((long double)y,(long double)x);}
+
+	calc dot(const Point &b) const{return *this^b;}
+
+	calc cross(const Point &b) const{return *this*b;}
+
+	calc norm2() const{return dot(*this);}
+
+	long double norm() const{
+		// 常规整数坐标转为长双精度后平方不会溢出。浮点坐标保留缩放保护。
+		if constexpr(is_integral_v<T>)
+			return sqrtl((long double)x*x+(long double)y*y);
+		else
+			return hypotl(x,y);
+	}
+
+	Point<long double> rotate(long double angle) const{
+		long double c=cosl(angle),s=sinl(angle);
+		return {x*c-y*s,x*s+y*c};
+	}
+
+	// 包括浮点数在内均精确比较，带误差判等用 same(a,b)。
+	friend bool operator==(const Point &a,const Point &b){return a.x==b.x&&a.y==b.y;}
+
+	friend bool operator!=(const Point &a,const Point &b){return !(a==b);}
+
+	friend bool operator<(const Point &a,const Point &b){return a.x!=b.x?a.x<b.x:a.y<b.y;}
+
+	Point operator-() const{return {-x,-y};}
+
+	friend Point operator+(Point a,const Point &b){return a+=b;}
+
+	friend Point operator-(Point a,const Point &b){return a-=b;}
+
+	friend Point operator*(Point a,T b){return a*=b;}
+
+	friend Point operator*(T b,Point a){return a*=b;}
+
+	friend Point operator/(Point a,T b){return a/=b;}
+
+	Point &operator+=(const Point &b){
+		x+=b.x;
+		y+=b.y;
+		return *this;
+	}
+
+	Point &operator-=(const Point &b){
+		x-=b.x;
+		y-=b.y;
+		return *this;
+	}
+
+	Point &operator*=(T b){
+		x*=b;
+		y*=b;
+		return *this;
+	}
+
+	Point &operator/=(T b){
+		assert(b!=0);
+		x/=b;
+		y/=b;
+		return *this;
+	}
+
+	// 依次为叉积和点积。
+	friend calc operator*(const Point &a,const Point &b){return (calc)a.x*b.y-(calc)a.y*b.x;}
+
+	friend calc operator^(const Point &a,const Point &b){return (calc)a.x*b.x+(calc)a.y*b.y;}
+
+	// 扩展 geometry/line.cpp
+	long double distance_to_line(const Line &l) const;
+	// 扩展 geometry/segment.hpp
+	long double distance_to_segment(const Segment<T> &s) const;
+	// 扩展结束
+};
+
+// 坐标和缩放结果须在 T 范围内，叉积和点积须在 calc 范围内。
+
+template<class T=long long>
+using Vec=Point<T>;
+
+// 将向量 v 绕原点逆时针旋转 angle 弧度。
+template<class T>
+Point<long double> rotate_vec(Point<T> v,long double angle){
+	return v.rotate(angle);
+}
+
+#endif
+
+#ifndef OTOMACHI_GEOMETRY_BASIC_HPP
+#define OTOMACHI_GEOMETRY_BASIC_HPP
+
+// PointSet(points,base=0) 和 read(n,base) 的编号从 base 开始，坐标不做偏移。
 // auto a=PointSet<int>::read(n); PointSet<int> b{{0,0},{3,4}};
-// a.p 存原点集，a[i] 为第 i 个点。只需向量运算时用 point.cpp。
+// a.p 紧凑存放原点集，不补空位。a[i] 及返回下标均使用所选编号。
 
 // 扩展 geometry/calipers.cpp
 struct BoundingRectangle;
@@ -14,22 +138,30 @@ struct Circle;
 template<class T=long long>
 struct PointSet{
 	vector<Point<T>> p;
+	int base=0;
 
 	PointSet()=default;
-	PointSet(initializer_list<Point<T>> points):p(points){}
-	explicit PointSet(vector<Point<T>> points):p(move(points)){}
+	PointSet(initializer_list<Point<T>> points,int first=0):p(points),base(first){
+		assert(base==0||base==1);
+	}
+	explicit PointSet(vector<Point<T>> points,int first=0):p(move(points)),base(first){
+		assert(base==0||base==1);
+	}
 
-	static PointSet read(int n,istream &in=cin){
-		assert(n>=0);
+	static PointSet read(int n,int first=0,istream &in=cin){
+		assert(n>=0&&(first==0||first==1));
 		PointSet a;
+		a.base=first;
 		a.p.resize(n);
 		for(auto &x:a.p) in>>x;
 		return a;
 	}
 
+	static PointSet read(int n,istream &in){return read(n,0,in);}
+
 	int size() const{return int(p.size());}
-	Point<T> &operator[](int i){return p[i];}
-	const Point<T> &operator[](int i) const{return p[i];}
+	Point<T> &operator[](int i){return p[i-base];}
+	const Point<T> &operator[](int i) const{return p[i-base];}
 
 	// 扩展 geometry/arg-sort.hpp
 	vector<int> arg_sort() const;
@@ -114,6 +246,8 @@ int dir(const Point<T> &a,const Point<T> &b,const Point<T> &c){
 	return sgn(cross(a,b,c));
 }
 
-inline int suf(int x,int n){return x+1==n?0:x+1;}
+inline int suf(int x,int n,int base=0){return x-base==n-1?base:x+1;}
 
-inline int pre(int x,int n){return x==0?n-1:x-1;}
+inline int pre(int x,int n,int base=0){return x==base?n-1+base:x-1;}
+
+#endif

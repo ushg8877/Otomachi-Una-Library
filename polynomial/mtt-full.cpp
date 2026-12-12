@@ -1,9 +1,15 @@
+#ifndef OTOMACHI_POLYNOMIAL_MTT_FULL_CPP
+#define OTOMACHI_POLYNOMIAL_MTT_FULL_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/mtt-full.cpp
 //
 ////////////////////////////////////////////////////////////////
+// mtt_full::mint::setM(1000000007); 更换模数后需重新构造系数。
+// mtt_full::poly f{1,2},g{3,4}; auto h=f*g;
+namespace mtt_full{
 template<unsigned _M>
 struct ModInt{
 	static_assert(_M==0||(1<_M&&_M<=INT_MAX));
@@ -204,7 +210,7 @@ void ModInt<_M>::setM(unsigned m){
 	NEG_INV_M=-1ULL/m;
 	fac.assign(1,1);
 	ifac.assign(1,1);
-	::iv={0,1};
+	mtt_full::iv={0,1};
 }
 
 // 预处理阶乘到 n，要求 gcd(n!,MOD)=1。
@@ -863,7 +869,7 @@ private:
 
 	void eval_rem(poly a,int u,int l,int r,poly &ans) const{
 		if(r-l<32){
-			for(int i=l;i<=r;i++) ans[i]=::eval(a,x[i]);
+			for(int i=l;i<=r;i++) ans[i]=mtt_full::eval(a,x[i]);
 			return;
 		}
 		int m=(l+r)>>1,v=u+2*(m-l+1);
@@ -912,7 +918,7 @@ public:
 		poly ans(n);
 		if(!n||f.empty()) return ans;
 		if(n<=32||f.size()<=32){
-			for(int i=0;i<n;i++) ans[i]=::eval(f,x[i]);
+			for(int i=0;i<n;i++) ans[i]=mtt_full::eval(f,x[i]);
 			return ans;
 		}
 		int m=f.size();
@@ -1256,5 +1262,36 @@ poly stirling_col(int n,int k,int kind=2,bool sign=false){
 	return a;
 }
 
-// 构造元素前先调用 mint::setM(mod)，更换模数后旧值失效。
 // 变换中用到的阶乘必须可逆。
+} // 命名空间 mtt_full
+
+// 同名短写归最先粘贴的版本。混用时用 mtt_full:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using mtt_full::coef,mtt_full::kth,mtt_full::pow_trunc,mtt_full::prod;
+using mtt_full::compose_exp,mtt_full::binom_transform,mtt_full::binom_involution;
+using mtt_full::diff,mtt_full::integ,mtt_full::ln,mtt_full::exp,mtt_full::FFT_MAX;
+using mtt_full::MTTNTT,mtt_full::convolution;
+using mtt_full::poly,mtt_full::Poly;
+using mtt_full::PolyGCD,mtt_full::bm,mtt_full::eval,mtt_full::eval_deriv;
+using mtt_full::PolyTree,mtt_full::PolyComp,mtt_full::interp,mtt_full::compose,mtt_full::revert;
+using mtt_full::stirling_transform,mtt_full::stirling_col,mtt_full::stirling1,mtt_full::stirling2;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using mtt_full::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using mtt_full::mint,mtt_full::MOD,mtt_full::fac,mtt_full::ifac,mtt_full::iv,mtt_full::C,mtt_full::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using mtt_full::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using mtt_full::inv;
+#endif
+
+#endif

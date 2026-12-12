@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_BASIC_GCC_FAST_CPP
+#define OTOMACHI_BASIC_GCC_FAST_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -17,3 +20,5 @@
 #endif
 #endif
 // FAST512 需要处理器和编译器支持，且会改变浮点运算规则。
+
+#endif

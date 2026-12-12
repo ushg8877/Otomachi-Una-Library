@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_STRING_ROLLING_HASH_CPP
+#define OTOMACHI_STRING_ROLLING_HASH_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -63,27 +66,33 @@ inline void operator+=(Hash &h,const T &x){
 	h=h+x;
 }
 
-// 首位空格占位，下标从 1 开始的字符串前缀哈希。
-vector<Hash> Hash_of(const string &s){
-	assert(!s.empty()&&s[0]==' '&&s.size()<=INT_MAX);
-	int n=(int)s.size()-1;
+// 默认首位空格占位，off=0 直接传原串。返回按长度下标的前缀哈希，首项为空前缀。
+vector<Hash> Hash_of(const string &s,int off=1){
+	assert((off==0||(off==1&&!s.empty()&&s[0]==' '))&&s.size()<INT_MAX);
+	int n=(int)s.size()-off;
 	init_hash(n);
 	vector<Hash> a(n+1);
-	for(int i=1;i<=n;i++) a[i]=a[i-1]+(unsigned char)s[i];
+	for(int i=1;i<=n;i++) a[i]=a[i-1]+(unsigned char)s[i-1+off];
 	return a;
 }
 
-// 普通 0-based 字符串，用 h.get(l,r) 查询闭区间。空段返回单位元。
+// 直接传原串，不加占位。闭区间 get(l,r) 使用 base 下标，空段返回单位元。
 struct RollingHash{
 	vector<Hash> prefix;
+	int base;
 
-	explicit RollingHash(string_view text):prefix(text.size()+1){
+	explicit RollingHash(string_view text,int first=0):prefix(text.size()+1),base(first){
+		assert(first==0||first==1);
 		init_hash(int(text.size()));
 		for(size_t i=0;i<text.size();++i) prefix[i+1]=prefix[i]+(unsigned char)text[i];
 	}
 
 	Hash get(int l,int r) const{
+		l-=base;
+		r-=base;
 		assert(l>=0&&r>=l-1&&r<int(prefix.size())-1);
 		return prefix[r+1]-prefix[l];
 	}
 };
+
+#endif

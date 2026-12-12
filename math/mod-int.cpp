@@ -1,10 +1,14 @@
-#pragma once
+#ifndef OTOMACHI_MATH_MOD_INT_CPP
+#define OTOMACHI_MATH_MOD_INT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/math/mod-int.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 同时使用多种模数时，用 static_mod::mint 和 static_mod::C 明确指定静态模数。
+namespace static_mod{
 template<unsigned _M>
 struct ModInt{
 	static constexpr unsigned MOD=_M;
@@ -203,3 +207,30 @@ inline mint Apple_in_Box(int n,int m,int k){
 }
 
 // 除数必须可逆，阶乘表要求模数为质数。
+} // 命名空间 static_mod
+
+// 短名由最先提供它的模板导出。模板内部始终使用本命名空间的定义。
+using static_mod::Apple_in_Box;
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using static_mod::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using static_mod::binom;
+using static_mod::C;
+using static_mod::fac;
+using static_mod::ifac;
+using static_mod::mint;
+using static_mod::MOD;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using static_mod::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using static_mod::inv;
+#endif
+
+#endif

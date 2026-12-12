@@ -1,11 +1,15 @@
+#ifndef OTOMACHI_MATH_XOR_EQUATIONS_CPP
+#define OTOMACHI_MATH_XOR_EQUATIONS_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/math/xor-equations.cpp
 //
 ////////////////////////////////////////////////////////////////
-template<size_t N>
+template<size_t N,int Base=0>
 struct Xor_Gauss{
+	static_assert(Base==0||Base==1);
 	static_assert(N<INT_MAX);
 	int n=N,rank=0;
 	bool ok=true;
@@ -51,13 +55,14 @@ struct Xor_Gauss{
 		return ok=(w==0);
 	}
 
+	// add_indices 的变量从 Base 编号，原始位号和解向量仍从 0 开始。
 	// 变量下标可重复，重复两次会相消。例：g.add_indices({0,2},5)。
 	template<class Range>
 	bool add_indices(const Range &variables,ll w){
 		bitset<N> row;
 		for(int i:variables){
-			assert(0<=i&&i<n);
-			row.flip(i);
+			assert(Base<=i&&i-Base<n);
+			row.flip(i-Base);
 		}
 		return add(row,w);
 	}
@@ -81,3 +86,5 @@ struct Xor_Gauss{
 };
 
 // 需要 GNU libstdc++ 的 bitset 扩展。
+
+#endif

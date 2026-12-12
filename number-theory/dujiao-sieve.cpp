@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_NUMBER_THEORY_DUJIAO_SIEVE_CPP
+#define OTOMACHI_NUMBER_THEORY_DUJIAO_SIEVE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -91,3 +94,5 @@ public:
 };
 
 // 调用前缀求和前，先执行对应的 init_mu 或 init_phi。
+
+#endif

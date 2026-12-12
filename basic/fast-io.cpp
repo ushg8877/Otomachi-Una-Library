@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_BASIC_FAST_IO_CPP
+#define OTOMACHI_BASIC_FAST_IO_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -284,3 +287,5 @@ ostream &operator<<(ostream &o,lll x){
 }
 
 // 同一条流请勿混用 input/output 和 cin/cout。
+
+#endif

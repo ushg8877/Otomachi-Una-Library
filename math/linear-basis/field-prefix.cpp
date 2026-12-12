@@ -1,22 +1,27 @@
+#ifndef OTOMACHI_MATH_LINEAR_BASIS_FIELD_PREFIX_CPP
+#define OTOMACHI_MATH_LINEAR_BASIS_FIELD_PREFIX_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/math/linear-basis/field-prefix.cpp
 //
 ////////////////////////////////////////////////////////////////
-template<typename T>
+template<typename T,int Base=1>
 struct Prefix_Linear_Basis{
+	static_assert(Base==0||Base==1);
 	static_assert(!is_integral_v<T>&&!is_floating_point_v<T>,"use an exact field type");
-	int n=0,rank=0,last=0;
+	int n=0,rank=0,last=Base-1;
 	vector<vector<T>> a;
 	vector<int> pos;
 
 	void setN(int _n){
 		assert(_n>=0);
 		n=_n;
-		rank=last=0;
+		rank=0;
+		last=Base-1;
 		a.assign(n,{});
-		pos.assign(n,0);
+		pos.assign(n,Base-1);
 	}
 
 	// 每个主元都归一化，查询时只保留下标 >=l 的行。
@@ -30,7 +35,7 @@ struct Prefix_Linear_Basis{
 		row[pivot]=T(1);
 	}
 
-	// 编号须为严格递增的正整数。秩增加时返回 0，
+	// 插入编号从 Base 起且严格递增。秩增加时返回 Base-1，
 	// 否则返回被移除的编号，可能是本次插入的编号。
 	int insert(vector<T> x,int id){
 		assert(x.size()==(size_t)n&&id>last);
@@ -43,7 +48,7 @@ struct Prefix_Linear_Basis{
 					a[i]=move(x);
 					pos[i]=id;
 					rank++;
-					return 0;
+					return Base-1;
 				}
 				if(pos[i]<id){
 					x.resize(i+1);
@@ -58,18 +63,18 @@ struct Prefix_Linear_Basis{
 		return id;
 	}
 
-	int get_rank(int l=1) const{
-		assert(l>=1);
+	int get_rank(int l=Base) const{
+		assert(l>=Base);
 		if(l>last) return 0;
-		if(l==1) return rank;
+		if(l==Base) return rank;
 		int ans=0;
 		for(int p:pos) ans+=p>=l;
 		return ans;
 	}
 
-	bool contains(vector<T> x,int l=1) const{
-		assert(x.size()==(size_t)n&&l>=1);
-		if(l==1&&rank==n) return true;
+	bool contains(vector<T> x,int l=Base) const{
+		assert(x.size()==(size_t)n&&l>=Base);
+		if(l==Base&&rank==n) return true;
 		for(int i=n-1;i>=0;i--)
 			if(x[i]){
 				if(pos[i]<l) return false;
@@ -81,4 +86,6 @@ struct Prefix_Linear_Basis{
 	}
 };
 
-// T 必须是精确域类型，编号必须是严格递增的正整数。
+// T 必须是精确域类型，输入向量紧凑存放。
+
+#endif

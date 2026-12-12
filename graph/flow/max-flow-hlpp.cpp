@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_GRAPH_FLOW_MAX_FLOW_HLPP_CPP
+#define OTOMACHI_GRAPH_FLOW_MAX_FLOW_HLPP_CPP
+
 //////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -13,6 +16,7 @@ private:
 
 	vector<edge> e=vector<edge>(2);
 	bool is_flowed=false;
+	int shift=0;
 	int n=0,m=1,S=0,T=0;
 	ll ans=0;
 	vector<int> lst{0},level{0},cur{0},pos,adj,cnt,q;
@@ -124,6 +128,7 @@ private:
 
 public:
 	void set(){
+		shift=0;
 		n=S=T=0;
 		m=1;
 		ans=0;
@@ -158,9 +163,12 @@ public:
 	}
 
 	// 清空图。保留已有边并增加一个点可用 new_node()。
-	void setN(int _n){
+	// 对外点号从 first 开始。内部保留 0 作哨兵，边句柄始终是 2,4,6,...。
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX/2);
 		set();
+		shift=1-first;
 		n=_n;
 		lst.assign(n+1,0);
 		level.assign(n+1,0);
@@ -168,6 +176,9 @@ public:
 	}
 
 	void setST(int _S,int _T){
+		assert(_S<INT_MAX&&_T<INT_MAX);
+		_S+=shift;
+		_T+=shift;
 		assert(1<=min(_S,_T)&&max(_S,_T)<INT_MAX/2&&_S!=_T);
 		if(S==_S&&T==_T) return;
 		reset_flow();
@@ -187,7 +198,7 @@ public:
 		level.push_back(0);
 		cur.push_back(0);
 		is_flowed=false;
-		return n;
+		return n-shift;
 	}
 
 	ll edge_flow(int id) const{
@@ -202,7 +213,7 @@ public:
 
 	Edge get_edge(int id) const{
 		assert(2<=id&&id<=m&&id%2==0);
-		return {e[id^1].v,e[id].v,e[id].w+e[id^1].w,e[id^1].w};
+		return {e[id^1].v-shift,e[id].v-shift,e[id].w+e[id^1].w,e[id^1].w};
 	}
 
 	// 按加边顺序返回，用 add_edge 返回的编号可查询单条边。
@@ -215,6 +226,9 @@ public:
 
 	int add_edge(int u,int v,ll w){
 		// 返回正向边编号。
+		assert(max(u,v)<INT_MAX);
+		u+=shift;
+		v+=shift;
 		assert(1<=min(u,v)&&max(u,v)<=n&&0<=w);
 		assert(m&1);
 		is_flowed=false;
@@ -266,15 +280,15 @@ public:
 	// 先求最大流，再返回每个点是否属于最小割的源侧。
 	vector<int> min_cut(){
 		max_flow();
-		vector<int> vis(n+1);
+		vector<int> vis(n+1-shift);
 		int l=0,r=0;
 		q[r++]=S;
-		vis[S]=1;
+		vis[S-shift]=1;
 		while(l<r){
 			int u=q[l++];
 			for(int id=lst[u];id;id=e[id].nxt){
 				int v=e[id].v;
-				if(e[id].w&&!vis[v]) vis[v]=1,q[r++]=v;
+				if(e[id].w&&!vis[v-shift]) vis[v-shift]=1,q[r++]=v;
 			}
 		}
 		return vis;
@@ -283,3 +297,5 @@ public:
 
 // graph/flow/max-flow-hlpp.cpp 结束
 /////////////////////////
+
+#endif

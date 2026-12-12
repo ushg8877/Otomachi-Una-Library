@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_STRING_GENERALIZED_SUFFIX_AUTOMATON_CPP
+#define OTOMACHI_STRING_GENERALIZED_SUFFIX_AUTOMATON_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -5,7 +8,7 @@
 //
 ////////////////////////////////////////////////////////////////
 // 默认小写字母。数字串可用 DenseGSAM<10,'0'>，连续字节可用 DenseGSAM<256,0>。
-// 旧字符串接口保留前导空格。状态号从 0 开始，转移表按字符集大小分配。
+// 默认首位空格占位，off=0 直接传原串。状态号不受 off 影响。
 template<int Sigma=26,int First='a'>
 struct DenseGSAM{
 	static_assert(Sigma>0&&First>=0&&First+Sigma<=256);
@@ -89,15 +92,14 @@ struct DenseGSAM{
 		return cur;
 	}
 
-	// 字符串以空格占位，字符须在指定字符集内。
-	int insert(const string &s){
-		assert(!s.empty()&&s[0]==' '&&s.size()<INT_MAX);
+	// 字符须在指定字符集内。
+	int insert(const string &s,int off=1){
+		assert((off==0||(off==1&&!s.empty()&&s[0]==' '))&&s.size()<INT_MAX);
 		int u=0;
-		n=max(n,(int)s.size()-1);
+		n=max(n,(int)s.size()-off);
 		strings++;
 		built=false;
-		for(int i=1;i<(int)s.size();i++){
-
+		for(int i=off;i<(int)s.size();i++){
 			u=extend(u,symbol(s[i]));
 			cnt[u]++;
 		}
@@ -116,11 +118,10 @@ struct DenseGSAM{
 		built=true;
 	}
 
-	int find(const string &s) const{
-		assert(!s.empty()&&s[0]==' '&&s.size()<INT_MAX);
+	int find(const string &s,int off=1) const{
+		assert((off==0||(off==1&&!s.empty()&&s[0]==' '))&&s.size()<INT_MAX);
 		int u=0;
-		for(int i=1;i<(int)s.size();i++){
-
+		for(int i=off;i<(int)s.size();i++){
 			u=ch[u][symbol(s[i])];
 			if(!u) return -1;
 		}
@@ -128,10 +129,10 @@ struct DenseGSAM{
 	}
 
 	// 统计所有插入串中的出现次数，重复插入也计入。
-	ll count(const string &s) const{
+	ll count(const string &s,int off=1) const{
 		assert(built);
-		if(s.size()>size_t(n)+1) return 0;
-		int u=find(s);
+		if(s.size()>size_t(n)+off) return 0;
+		int u=find(s,off);
 		return u==-1?0:siz[u];
 	}
 
@@ -144,3 +145,5 @@ struct DenseGSAM{
 
 using GSAM=DenseGSAM<>;
 // 请先插入全部字符串，再调用 build()。
+
+#endif

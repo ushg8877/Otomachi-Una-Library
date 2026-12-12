@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_FENWICK_FENWICK_CPP
+#define OTOMACHI_DATA_STRUCTURE_FENWICK_FENWICK_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -145,3 +148,5 @@ struct rars{
 
 // 模板结束 data-structure/fenwick/fenwick.cpp
 /////////////////////////
+
+#endif

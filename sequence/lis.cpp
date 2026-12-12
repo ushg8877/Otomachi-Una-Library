@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_SEQUENCE_LIS_CPP
+#define OTOMACHI_SEQUENCE_LIS_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -31,3 +34,5 @@ template<typename T>
 int LIS(const vector<T> &a,bool strict=true){
 	return lis_length(a,strict);
 }
+
+#endif

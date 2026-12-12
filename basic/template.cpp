@@ -5,6 +5,10 @@
 //
 ////////////////////////////////////////////////////////////////
 #include<bits/stdc++.h>
+#if defined(__i386__) || defined(__x86_64__)
+#include<immintrin.h>
+#endif
+#define OTOMACHI_UNA_TEMPLATE_CPP
 using namespace std;
 using ll=long long;
 using ull=unsigned long long;

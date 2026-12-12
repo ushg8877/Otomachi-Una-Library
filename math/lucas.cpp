@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_LUCAS_CPP
+#define OTOMACHI_MATH_LUCAS_CPP
+
 // 小质数模组合数。例：Lucas cb(7); cb.C(23, 7) == 3。
 // p 必须是质数。预处理 O(p) 时间和空间，单次查询 O(log_p n)。
 // n、k 为非负 64 位整数。合数模用 math/composite-binomial.cpp。
@@ -72,3 +75,5 @@ inline int lucas(ull n,ull k,int p){
 	}
 	return int(num);
 }
+
+#endif

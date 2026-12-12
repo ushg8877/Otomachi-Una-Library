@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_FHQ_TREAP_CPP
+#define OTOMACHI_DATA_STRUCTURE_FHQ_TREAP_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -181,3 +184,5 @@ public:
 
 // 模板结束 data-structure/fhq-treap.cpp
 /////////////////////////
+
+#endif

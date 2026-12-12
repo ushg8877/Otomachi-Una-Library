@@ -17,7 +17,7 @@ KEEP_AFTER = set("return throw co_return operator case new delete".split())
 
 def tight(line):
     if line.lstrip().startswith("#"):
-        return line.replace("#include <bits/stdc++.h>", "#include<bits/stdc++.h>")
+        return line.replace("#include <", "#include<")
     tokens = list(TOKEN.finditer(line))
     if not tokens:
         return line

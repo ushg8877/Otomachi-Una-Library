@@ -1,30 +1,37 @@
+#ifndef OTOMACHI_MATH_LINEAR_BASIS_XOR_PREFIX_CPP
+#define OTOMACHI_MATH_LINEAR_BASIS_XOR_PREFIX_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/math/linear-basis/xor-prefix.cpp
 //
 ////////////////////////////////////////////////////////////////
-struct Prefix_Xor_Basis{
-	int m=64,rank=0,last=0;
+template<int Base=1>
+struct PrefixXorBasis{
+	static_assert(Base==0||Base==1);
+	int m=64,rank=0,last=Base-1;
 	vector<ull> a=vector<ull>(64);
-	vector<int> pos=vector<int>(64);
+	vector<int> pos=vector<int>(64,Base-1);
 
 	// 设置位宽 0..64 并清空，默认 64 位。set() 保留位宽。
 	void setM(int _m){
 		assert(0<=_m&&_m<=64);
 		m=_m;
-		rank=last=0;
+		rank=0;
+		last=Base-1;
 		a.assign(m,0);
-		pos.assign(m,0);
+		pos.assign(m,Base-1);
 	}
 
 	void set(){
-		rank=last=0;
+		rank=0;
+		last=Base-1;
 		fill(a.begin(),a.end(),0);
-		fill(pos.begin(),pos.end(),0);
+		fill(pos.begin(),pos.end(),Base-1);
 	}
 
-	// 编号须为严格递增的正整数。秩增加时返回 0，
+	// 插入编号从 Base 起且严格递增。秩增加时返回 Base-1，
 	// 否则返回被移除的编号，可能是本次插入的编号。
 	int insert(ull x,int id){
 		assert(m==64||!(x>>m));
@@ -36,7 +43,7 @@ struct Prefix_Xor_Basis{
 				a[i]=x;
 				pos[i]=id;
 				rank++;
-				return 0;
+				return Base-1;
 			}
 			if(pos[i]<id){
 				swap(a[i],x);
@@ -47,18 +54,18 @@ struct Prefix_Xor_Basis{
 		return id;
 	}
 
-	int get_rank(int l=1) const{
-		assert(l>=1);
+	int get_rank(int l=Base) const{
+		assert(l>=Base);
 		if(l>last) return 0;
-		if(l==1) return rank;
+		if(l==Base) return rank;
 		int ans=0;
 		for(int i=0;i<m;i++) ans+=pos[i]>=l;
 		return ans;
 	}
 
-	bool contains(ull x,int l=1) const{
-		assert(l>=1);
-		if(l==1&&rank==m) return m==64||!(x>>m);
+	bool contains(ull x,int l=Base) const{
+		assert(l>=Base);
+		if(l==Base&&rank==m) return m==64||!(x>>m);
 		while(x){
 			int i=63-__builtin_clzll(x);
 			if(i>=m||pos[i]<l) return false;
@@ -67,10 +74,10 @@ struct Prefix_Xor_Basis{
 		return true;
 	}
 
-	ull ask(ull x=0,int l=1) const{
-		assert(l>=1);
+	ull ask(ull x=0,int l=Base) const{
+		assert(l>=Base);
 		if(l>last) return x;
-		if(l==1&&rank==m) return m==64?ULLONG_MAX:x|((1ULL<<m)-1);
+		if(l==Base&&rank==m) return m==64?ULLONG_MAX:x|((1ULL<<m)-1);
 		for(int i=m-1;i>=0;i--)
 			if(pos[i]>=l) x=max(x,x^a[i]);
 		return x;
@@ -78,7 +85,7 @@ struct Prefix_Xor_Basis{
 
 	// 所有异或结果按无符号数值去重升序，k 从 0 开始。O(m)，越界返回 nullopt。
 	// 例：先依次插入 2 和 3，kth(1) 得到 1，kth(1,2) 得到 3。
-	optional<ull> kth(ull k,int l=1) const{
+	optional<ull> kth(ull k,int l=Base) const{
 		int remaining=get_rank(l);
 		if(remaining<64&&(k>>remaining)) return nullopt;
 		if(remaining==m) return k;
@@ -93,4 +100,7 @@ struct Prefix_Xor_Basis{
 	}
 };
 
-// 插入的数不能超过 m 位，编号必须是严格递增的正整数。
+// 插入的数不能超过 m 位。旧接口的插入编号从 1 开始，改用 PrefixXorBasis<0> 时从 0 开始。
+using Prefix_Xor_Basis=PrefixXorBasis<1>;
+
+#endif

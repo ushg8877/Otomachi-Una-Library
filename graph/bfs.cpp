@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_GRAPH_BFS_CPP
+#define OTOMACHI_GRAPH_BFS_CPP
+
 //////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -6,13 +9,15 @@
 //////////////////////////////////////////////////////////////////
 struct BFS{
 private:
-	int vl=1,vr=0;
+	int vl=1,vr=0,base=1;
 	vector<int> sources;
 	mutable vector<int> pre;
 	vector<vector<int>> edg{{}};
 
 public:
+	// setRange(l,r) 保留任意点号，距离表仍从 1 开始，用 d[id(v)] 查询。
 	void setRange(int l,int r){
+		base=1;
 		auto n=1LL+r-l;
 		assert(0<=n&&n<INT_MAX);
 		vl=l;
@@ -22,11 +27,17 @@ public:
 		pre.clear();
 	}
 
-	void setN(int n){setRange(1,n);}
+	// setN(n,0) 用 0..n-1，默认 1..n。距离下标和路径均直接使用点号。
+	void setN(int n,int first=1){
+		assert(0<=n&&n<INT_MAX&&(first==0||first==1));
+		setRange(first,n-1+first);
+		base=first;
+		if(!base) edg.pop_back();
+	}
 
 	int id(int x) const{
 		assert(vl<=x&&x<=vr);
-		return x-vl+1;
+		return x-vl+base;
 	}
 
 	void setS(int x){
@@ -63,12 +74,12 @@ public:
 
 	// d[id(v)] 为最近起点到 v 的最少边数，不可达记为 -1。时间 O(n+m)。
 	vector<int> solve() const{
-		pre.assign(edg.size(),0);
+		pre.assign(edg.size(),-1);
 		vector<int> d(edg.size(),-1),q;
-		q.reserve(edg.size()-1);
+		q.reserve(edg.size()-base);
 		for(int u:sources)
-			if(!pre[u]){
-				pre[u]=-1;
+			if(pre[u]==-1){
+				pre[u]=-2;
 				d[u]=0;
 				q.push_back(u);
 			}
@@ -88,9 +99,9 @@ public:
 	vector<int> path(int t) const{
 		t=id(t);
 		if(pre.empty()) solve();
-		if(!pre[t]) return {};
+		if(pre[t]==-1) return {};
 		vector<int> a;
-		for(int u=t;u>0;u=pre[u]) a.push_back(vl+(u-1));
+		for(int u=t;u>=0;u=pre[u]) a.push_back(vl+(u-base));
 		reverse(a.begin(),a.end());
 		return a;
 	}
@@ -98,3 +109,5 @@ public:
 
 // graph/bfs.cpp 结束
 /////////////////////////
+
+#endif

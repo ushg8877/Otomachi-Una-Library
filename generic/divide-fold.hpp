@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_DIVIDE_FOLD_HPP
+#define OTOMACHI_GENERIC_DIVIDE_FOLD_HPP
 
 namespace cp{
 // 左闭右闭 [l,r]，空区间返回 Info{}。每个叶子执行一次 leaf(i)，始终按左 + 右合并。
@@ -21,3 +22,5 @@ Info divide_fold(int l,int r,Leaf &&leaf,Op op={},Info identity={}){
 	return rec(rec,l,r);
 }
 } // 命名空间 cp
+
+#endif

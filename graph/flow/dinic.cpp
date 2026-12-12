@@ -1,5 +1,8 @@
+#ifndef OTOMACHI_GRAPH_FLOW_DINIC_CPP
+#define OTOMACHI_GRAPH_FLOW_DINIC_CPP
+
 // Dinic<long long> f(n); int id=f.add_edge(u,v,c); auto sent=f.flow(s,t);
-// 0-based，允许自环和重边。容量类型为非负整数，单次返回的流量不超过 limit。
+// Dinic(n,1) 令点号和边号从 1 开始，默认从 0 开始。允许自环和重边。容量类型为非负整数，单次返回的流量不超过 limit。
 // flow(s,t,limit) 保留残量，返回本次新增流量。要更换源汇，请先 reset_flow()。
 // 非递归阻塞流，O(n²m) 时间、O(n+m) 空间。最大流跑完后用 min_cut(s) 得源侧。
 template<class Cap=long long>
@@ -10,6 +13,7 @@ class Dinic{
 	};
 
 	// 扫邻接表时顺序读取容量和终点。只有增广和查询原边才需要反查。
+	int base;
 	vector<pair<int,int>> position;
 	vector<vector<Arc>> adj;
 	vector<int> level,cur,queue,path;
@@ -37,7 +41,15 @@ public:
 		Cap cap,flow;
 	};
 
-	explicit Dinic(int n=0):adj(n),level(n),cur(n){queue.reserve(n);}
+	explicit Dinic(int n=0,int first=0):base(first){
+		assert(0<=n&&n<INT_MAX&&(first==0||first==1));
+		adj.resize(n+base);
+		level.resize(n+base);
+		cur.resize(n+base);
+		queue.reserve(n);
+	}
+
+	void setN(int n,int first=0){ *this=Dinic(n,first);}
 
 	void reserve_edges(int m){
 		assert(m>=0&&m<=INT_MAX/2);
@@ -45,16 +57,17 @@ public:
 	}
 
 	int add_edge(int u,int v,Cap cap){
-		assert(0<=u&&u<(int)adj.size()&&0<=v&&v<(int)adj.size());
+		assert(base<=u&&u<(int)adj.size()&&base<=v&&v<(int)adj.size());
 		assert(cap>=0&&position.size()<INT_MAX/2);
 		int id=position.size(),i=adj[u].size(),j=adj[v].size();
 		position.emplace_back(u,i);
 		adj[u].push_back({v,j+(u==v),cap});
 		adj[v].push_back({u,i,0});
-		return id;
+		return id+base;
 	}
 
 	Edge get_edge(int id) const{
+		id-=base;
 		assert(id>=0&&id<(int)position.size());
 		auto [u,i]=position[id];
 		const auto &a=adj[u][i];
@@ -72,7 +85,7 @@ public:
 	}
 
 	Cap flow(int s,int t,Cap limit=numeric_limits<Cap>::max()){
-		assert(0<=s&&s<(int)adj.size()&&0<=t&&t<(int)adj.size()&&s!=t&&limit>=0);
+		assert(base<=s&&s<(int)adj.size()&&base<=t&&t<(int)adj.size()&&s!=t&&limit>=0);
 		Cap sent=0;
 		while(sent<limit&&bfs(s,t)){
 			fill(cur.begin(),cur.end(),0);
@@ -120,6 +133,7 @@ public:
 	}
 
 	vector<char> min_cut(int s) const{
+		assert(base<=s&&s<(int)adj.size());
 		vector<char> seen(adj.size());
 		vector<int> q{s};
 		seen.at(s)=true;
@@ -133,3 +147,5 @@ public:
 		return seen;
 	}
 };
+
+#endif

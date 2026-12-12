@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_MATH_COMPOSITE_BINOMIAL_CPP
+#define OTOMACHI_MATH_COMPOSITE_BINOMIAL_CPP
+
 // 扩展 Lucas。例：ExLucas cb(72); cb.C(23, 7) == 69。n、k 为无符号 64 位整数。
 // 把正 int 模数 m 分解为互质的质数幂 q = p^e，分别计算后用 CRT 合并。
 // 全部建表时预处理 O(sqrt(m) + sum q)，空间 O(sum q)，查询 O(sum(log_p n + log q))。
@@ -132,3 +135,5 @@ using ExLucas=CompositeBinomial;
 
 // 单次查询不建表。固定模数多次询问时复用 ExLucas cb(m)。
 inline int exlucas(ull n,ull k,int m){return ExLucas(m,0).C(n,k);}
+
+#endif

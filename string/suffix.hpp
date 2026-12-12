@@ -1,13 +1,73 @@
-#pragma once
-#include "basic.hpp"
+// 已内嵌 string/basic.hpp
+
+#ifndef OTOMACHI_STRING_BASIC_HPP
+#define OTOMACHI_STRING_BASIC_HPP
+
+// cp::String s("ababa",1); auto p=s.kmp_find("aba"); 返回 {1,3}。默认从 0 开始。
+// 不加占位符。s[i] 使用指定的起始下标，底层字符串与返回的长度表始终紧凑存放。
+// 每组接口上方标明实现文件。复制对应文件即可，已经贴过的部分会自动跳过。
+namespace cp{
+struct String{
+	std::string s;
+	int base=0;
+
+	String()=default;
+	explicit String(std::string str,int first=0):s(std::move(str)),base(first){
+		assert(first==0||first==1);
+	}
+	int size() const{return int(s.size());}
+	bool empty() const{return s.empty();}
+	char &operator[](int i){return s[i-base];}
+	char operator[](int i) const{return s[i-base];}
+	void read(std::istream &in=std::cin){in>>s;}
+	void print(std::ostream &out=std::cout) const{out<<s<<'\n';}
+	bool is_palindrome() const{return std::equal(s.begin(),s.begin()+size()/2,s.rbegin());}
+
+	// 扩展 string/kmp.hpp
+	auto min_period() const;
+	auto kmp_pi() const;
+	auto kmp_find(std::string_view pattern) const;
+	auto z_func() const;
+
+	// 扩展 string/manacher.hpp
+	auto manacher() const;
+
+	// 扩展 string/hash.hpp
+	auto rolling_hash() const;
+
+	// 扩展 string/suffix.hpp
+	auto suffix_array() const;
+
+	// 扩展 string/lyndon.hpp
+	auto min_rotation() const;
+	auto lyndon_factorization() const;
+
+	// 扩展 string/automaton/sam.hpp
+	auto build_sam() const;
+
+	// 扩展 string/automaton/pam.hpp
+	auto build_pam() const;
+
+	// 扩展 string/automaton/ac.hpp
+	static auto build_ac_automaton(const std::vector<std::string> &patterns);
+	// 扩展结束
+};
+} // 命名空间 cp
+
+#endif
+
+#ifndef OTOMACHI_STRING_SUFFIX_HPP
+#define OTOMACHI_STRING_SUFFIX_HPP
 
 namespace cp::seq{
 class SuffixLCP{
 	std::vector<int> rank_;
+	int base_;
 	std::vector<std::vector<int>> table_;
 
 public:
-	SuffixLCP(const std::vector<int> &rank,const std::vector<int> &height):rank_(rank){
+	SuffixLCP(const std::vector<int> &rank,const std::vector<int> &height,int base=0):rank_(rank),base_(base){
+		assert(base==0||base==1);
 		int n=rank.size();
 		table_.push_back(height);
 		for(int k=1;(1LL<<k)<=n;++k){
@@ -20,6 +80,12 @@ public:
 
 	int query(int i,int j) const{
 		int n=rank_.size();
+		if(!n){
+			assert(i==j&&(i==0||i==1));
+			return 0;
+		}
+		i-=base_;
+		j-=base_;
 		assert(0<=i&&i<=n&&0<=j&&j<=n);
 		if(i==j) return n-i;
 		if(i==n||j==n) return 0;
@@ -31,10 +97,12 @@ public:
 };
 
 struct SuffixData{
+	// sa[r] 是第 r 小后缀的起点。rank[sa[r]-base]==r，r 始终从 0 开始。
 	std::vector<int> sa,rank,height;
 
 	// 按需建 height 的 RMQ，O(n log n) 时间与空间，随后 query(i,j) 精确 O(1)。
-	SuffixLCP lcp_index() const{return SuffixLCP(rank,height);}
+	// 原串是第 rank[0] 小的后缀，其起点就是 base。仍可用三个变量结构化绑定。
+	SuffixLCP lcp_index() const{return SuffixLCP(rank,height,sa.empty()?0:sa[rank[0]]);}
 };
 
 // 字节串用 SA-IS 在线性时间内构建，其他序列先离散化。height[r]=LCP(sa[r-1],sa[r])。
@@ -103,7 +171,8 @@ inline std::vector<int> induced(const std::vector<int> &key,int alphabet){
 } // 命名空间 suffix_detail
 
 template<class S,class Sort>
-SuffixData make_suffix_array(const S &s,Sort sort_indices){
+SuffixData make_suffix_array(const S &s,Sort sort_indices,int base=0){
+	assert(base==0||base==1);
 	int n=s.size();
 	SuffixData out;
 	if(!n) return out;
@@ -144,20 +213,27 @@ SuffixData make_suffix_array(const S &s,Sort sort_indices){
 		out.height[r]=k;
 		if(k) --k;
 	}
+	if(base)
+		for(int &x:a) ++x;
 	return out;
 }
 
 template<class S>
-SuffixData suffix_array(const S &s){
-	return make_suffix_array(s,[](const auto &v){
-		std::vector<int> order(v.size());
-		std::iota(order.begin(),order.end(),0);
-		std::sort(order.begin(),order.end(),[&](int i,int j){return v[i]<v[j];});
-		return order;
-	});
+SuffixData suffix_array(const S &s,int base=0){
+	return make_suffix_array(
+	    s,
+	    [](const auto &v){
+		    std::vector<int> order(v.size());
+		    std::iota(order.begin(),order.end(),0);
+		    std::sort(order.begin(),order.end(),[&](int i,int j){return v[i]<v[j];});
+		    return order;
+	    },
+	    base);
 }
 } // 命名空间 cp::seq
 
 namespace cp{
-inline auto String::suffix_array() const{return seq::suffix_array(s);}
+inline auto String::suffix_array() const{return seq::suffix_array(s,base);}
 } // 命名空间 cp
+
+#endif

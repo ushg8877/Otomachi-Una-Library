@@ -1,10 +1,14 @@
+#ifndef OTOMACHI_GRAPH_FLOW_MIN_COST_FLOW_ISAP_CPP
+#define OTOMACHI_GRAPH_FLOW_MIN_COST_FLOW_ISAP_CPP
+
 //////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/graph/flow/min-cost-flow-isap.cpp
 //
 //////////////////////////////////////////////////////////////////
-struct Cost_Flow_Graph{
+// 输入图不能有负费用环。
+struct ISAPCostFlow{
 private:
 	static constexpr __int128 inf=(__int128)1<<120;
 
@@ -15,6 +19,7 @@ private:
 
 	vector<edge> e=vector<edge>(2);
 	bool is_flowed=false;
+	int shift=0;
 	int n=0,m=1,S=0,T=0;
 	ll ans=0,cost=0;
 	vector<int> pre{0},dep,cur,q,cnt,pos,adj;
@@ -173,6 +178,7 @@ private:
 
 public:
 	void set(){
+		shift=0;
 		n=S=T=0;
 		m=1;
 		ans=cost=0;
@@ -199,9 +205,12 @@ public:
 		e.reserve(2ULL*count+4);
 	}
 
-	void setN(int _n){
+	// 对外点号从 first 开始。内部保留 0 作哨兵，边句柄始终是 2,4,6,...。
+	void setN(int _n,int first=1){
+		assert(first==0||first==1);
 		assert(0<=_n&&_n<INT_MAX);
 		set();
+		shift=1-first;
 		n=_n;
 		pre.assign(n+1,0);
 		h.assign(n+1,0);
@@ -209,6 +218,9 @@ public:
 	}
 
 	void setST(int _S,int _T){
+		assert(_S<INT_MAX&&_T<INT_MAX);
+		_S+=shift;
+		_T+=shift;
 		assert(1<=min(_S,_T)&&max(_S,_T)<INT_MAX&&_S!=_T);
 		if(S==_S&&T==_T) return;
 		S=_S;
@@ -227,7 +239,7 @@ public:
 		h.push_back(0);
 		dis.push_back(0);
 		is_flowed=false;
-		return n;
+		return n-shift;
 	}
 
 	ll edge_flow(int id) const{
@@ -242,7 +254,7 @@ public:
 
 	Edge get_edge(int id) const{
 		assert(2<=id&&id<=m&&id%2==0);
-		return {e[id^1].v,e[id].v,e[id].w+e[id^1].w,e[id^1].w,e[id].c};
+		return {e[id^1].v-shift,e[id].v-shift,e[id].w+e[id^1].w,e[id^1].w,e[id].c};
 	}
 
 	// 按加边顺序返回，用 add_edge 返回的编号可查询单条边。
@@ -254,6 +266,9 @@ public:
 	}
 
 	int add_edge(int u,int v,ll w,ll c){
+		assert(max(u,v)<INT_MAX);
+		u+=shift;
+		v+=shift;
 		assert(1<=min(u,v)&&max(u,v)<=n&&w>=0&&c!=LLONG_MIN);
 		assert(m&1);
 		is_flowed=false;
@@ -296,6 +311,10 @@ public:
 	}
 };
 
-// graph/flow/min-cost-flow-isap.cpp 结束
-/////////////////////////
-// 输入图不能有负费用环。
+// 同时使用两种算法时明确写 ISAPCostFlow 或 SimplexCostFlow。
+#ifndef OTOMACHI_COST_FLOW_ALIAS
+#define OTOMACHI_COST_FLOW_ALIAS
+using Cost_Flow_Graph=ISAPCostFlow;
+#endif
+
+#endif

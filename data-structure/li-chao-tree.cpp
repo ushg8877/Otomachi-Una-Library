@@ -1,3 +1,6 @@
+#ifndef OTOMACHI_DATA_STRUCTURE_LI_CHAO_TREE_CPP
+#define OTOMACHI_DATA_STRUCTURE_LI_CHAO_TREE_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
@@ -130,3 +133,5 @@ struct lichao{
 // 模板结束 data-structure/li-chao-tree.cpp
 /////////////////////////
 // 每个 k*x+b 都应在 T 的取值范围内，且不超过设定的无穷大。
+
+#endif

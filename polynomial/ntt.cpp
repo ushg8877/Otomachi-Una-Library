@@ -1,9 +1,14 @@
+#ifndef OTOMACHI_POLYNOMIAL_NTT_CPP
+#define OTOMACHI_POLYNOMIAL_NTT_CPP
+
 ////////////////////////////////////////////////////////////////
 //
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/polynomial/ntt.cpp
 //
 ////////////////////////////////////////////////////////////////
+// ntt::poly f{1,2},g{3,4}; auto h=f*g;
+namespace ntt{
 template<unsigned _M>
 struct ModInt{
 	static constexpr unsigned MOD=_M;
@@ -207,6 +212,8 @@ struct poly:vector<mint>{
 		return ans;
 	}
 };
+
+using Poly=poly;
 
 // NTT 单位根与蝶形更新所用的比值。
 constexpr unsigned MO=998244353U;
@@ -459,9 +466,9 @@ poly inv(poly f){
 
 poly integ(poly f){
 	int n=f.size();
-	::init(n);
+	ntt::init(n);
 	f.resize(n+1);
-	for(int i=n;i>=1;i--) f[i]=f[i-1]*::iv[i];
+	for(int i=n;i>=1;i--) f[i]=f[i-1]*ntt::iv[i];
 	f[0]=0;
 	return f;
 }
@@ -851,4 +858,33 @@ poly prod(vector<poly> factors){
 }
 
 // 直接访问 fac、ifac 或 iv 前先调用 init(n)。
-// 已内置 mint，请勿重复粘贴其他 mint 或 poly 实现。
+} // 命名空间 ntt
+
+// 同名短写归最先粘贴的版本。混用时用 ntt:: 限定本版接口。
+#ifndef OTOMACHI_POLY_ALIAS
+#define OTOMACHI_POLY_ALIAS
+using ntt::coef,ntt::kth,ntt::pow_trunc,ntt::prod;
+using ntt::diff,ntt::integ,ntt::ln,ntt::exp,ntt::FFT_MAX;
+using ntt::fft,ntt::ifft,ntt::sqrt,ntt::divmod,ntt::MO,ntt::MO2;
+using ntt::FFT_ROOTS,ntt::INV_FFT_ROOTS,ntt::FFT_RATIOS,ntt::INV_FFT_RATIOS;
+using ntt::poly,ntt::Poly;
+using ntt::PolyGCD,ntt::bm,ntt::eval,ntt::eval_deriv;
+#endif
+#ifndef OTOMACHI_MOD_INT_ALIAS
+#define OTOMACHI_MOD_INT_ALIAS
+using ntt::ModInt;
+#endif
+#ifndef OTOMACHI_MINT_ALIAS
+#define OTOMACHI_MINT_ALIAS
+using ntt::mint,ntt::MOD,ntt::fac,ntt::ifac,ntt::iv,ntt::C,ntt::binom;
+#endif
+#ifndef OTOMACHI_INIT_ALIAS
+#define OTOMACHI_INIT_ALIAS
+using ntt::init;
+#endif
+#ifndef OTOMACHI_INV_ALIAS
+#define OTOMACHI_INV_ALIAS
+using ntt::inv;
+#endif
+
+#endif

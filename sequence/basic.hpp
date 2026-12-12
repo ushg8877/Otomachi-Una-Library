@@ -1,8 +1,8 @@
-#ifndef CP_BLANKS_BASIC_SEQUENCE_HPP
-#define CP_BLANKS_BASIC_SEQUENCE_HPP
+#ifndef OTOMACHI_SEQUENCE_BASIC_HPP
+#define OTOMACHI_SEQUENCE_BASIC_HPP
 
-// GNU C++17。粘贴或包含在 basic/template.cpp 的 main 前，标准库头文件由底稿提供。
-// 统计和滑窗可包含 sequence/stats-window.hpp，所有扩展见 sequence/all.hpp。
+// GNU C++17。粘贴在 basic/template.cpp 的 main 前，标准库头文件由底稿提供。
+// 统计和滑窗可用 sequence/stats-window.hpp，所有扩展见 sequence/all.hpp。
 // cp::Sequence<int> a{3,1,2}; auto pref=a.prefix_sum(); a.sort(); a.print();
 // cp::Sequence<int> zeros(3);         // 三个 0
 // cp::Sequence<int> single{3};        // 一个 3
@@ -133,9 +133,20 @@ std::optional<std::vector<int>> normalize_perm(const std::vector<T> &a,int off){
 } // 命名空间 cp::seq
 
 namespace cp{
-template<class T>
+// cp::Sequence<int,1> a{3,1,2}; a[1] 是 3。原数组和返回的向量均紧凑存放。
+// 位置、置换标签、离散化的秩从 Base 开始。长度、前缀项数和幂次仍从 0 计算。
+template<class T,int Base=0>
 struct Sequence{
+	static_assert(Base==0||Base==1);
+	static constexpr int base=Base;
+
 private:
+	static void shift_positions(std::vector<int> &pos){
+		if constexpr(Base)
+			for(int &i:pos)
+				if(i>=0) ++i;
+	}
+
 	static std::size_t checked_size(int n){
 		if(n<0) throw std::invalid_argument("negative sequence size");
 		return static_cast<std::size_t>(n);
@@ -162,8 +173,8 @@ public:
 	auto end(){return a.end();}
 	auto begin() const{return a.begin();}
 	auto end() const{return a.end();}
-	decltype(auto) operator[](int i){return a.at(i);}
-	decltype(auto) operator[](int i) const{return a.at(i);}
+	decltype(auto) operator[](int i){return a.at(i-Base);}
+	decltype(auto) operator[](int i) const{return a.at(i-Base);}
 	void resize(int n){a.resize(checked_size(n));}
 	void resize(int n,const T &value){a.resize(checked_size(n),value);}
 	void reserve(int n){a.reserve(checked_size(n));}
@@ -189,7 +200,7 @@ public:
 	template<class F>
 	auto map(F &&f) const{
 		using U=std::decay_t<decltype(std::invoke(f,a[0]))>;
-		Sequence<U> result;
+		Sequence<U,Base> result;
 		result.reserve(size());
 		for(const auto &x:a) result.emplace_back(std::invoke(f,x));
 		return result;
@@ -205,6 +216,8 @@ public:
 
 	// 只取闭区间 [l,r]。l=r+1 表示空段。
 	Sequence slice(int l,int r) const{
+		l-=Base;
+		r-=Base;
 		if(l<0||r<l-1||r>=size()) throw std::out_of_range("invalid slice");
 		return Sequence(std::vector<T>(a.begin()+l,a.begin()+(r+1)));
 	}
@@ -299,7 +312,9 @@ public:
 
 	template<class Compare=std::less<>>
 	auto compress(Compare comp={}) const{
-		return seq::compress(a,comp);
+		auto result=seq::compress(a,comp);
+		shift_positions(result.first);
+		return result;
 	}
 
 	template<class Compare=std::less<>>
@@ -309,7 +324,9 @@ public:
 
 	template<class Compare=std::less<>>
 	auto arg_sort(Compare comp={}) const{
-		return seq::arg_sort(a,comp);
+		auto p=seq::arg_sort(a,comp);
+		shift_positions(p);
+		return p;
 	}
 
 	auto run_length_encode() const{return seq::run_length_encode(a);}
@@ -331,7 +348,7 @@ public:
 		return std::adjacent_find(a.begin(),a.end(),[](const auto &x,const auto &y){return !(x<y);})==a.end();
 	}
 	bool is_palindrome() const{return std::equal(a.begin(),a.begin()+size()/2,a.rbegin());}
-	bool is_permutation(int off=1) const{return seq::normalize_perm(a,off).has_value();}
+	bool is_permutation(int off=Base) const{return seq::normalize_perm(a,off).has_value();}
 
 	// 扩展 sequence/stats.hpp
 	template<class Compare=std::less<>>
@@ -381,14 +398,14 @@ public:
 	    Remove remove,Report report) const;
 
 	// 扩展 sequence/permutation.hpp
-	auto inv_perm(int off=0) const;
-	auto compose(const Sequence &b,int off=0) const;
-	auto perm_cycles(int off=0) const;
-	auto perm_pow(long long k,int off=0) const;
-	auto perm_sign(int off=0) const;
-	auto cantor_rank(int off=0) const;
-	static auto cantor_unrank(int n,unsigned long long k,int off=0);
-	static auto cantor_unrank_largest(int n,unsigned long long k,int off=0);
+	auto inv_perm(int off=Base) const;
+	auto compose(const Sequence &b,int off=Base) const;
+	auto perm_cycles(int off=Base) const;
+	auto perm_pow(long long k,int off=Base) const;
+	auto perm_sign(int off=Base) const;
+	auto cantor_rank(int off=Base) const;
+	static auto cantor_unrank(int n,unsigned long long k,int off=Base);
+	static auto cantor_unrank_largest(int n,unsigned long long k,int off=Base);
 
 	// 扩展 sequence/string.hpp
 	int min_period() const;
@@ -440,4 +457,5 @@ public:
 	// 扩展结束
 };
 } // 命名空间 cp
+
 #endif

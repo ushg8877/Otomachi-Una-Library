@@ -1,4 +1,5 @@
-#pragma once
+#ifndef OTOMACHI_GENERIC_DYNAMIC_TREE_HPP
+#define OTOMACHI_GENERIC_DYNAMIC_TREE_HPP
 
 // 动态序列与森林。Info() 是空序列，a+b 对应先走 a 再走 b。
 // x.apply(t) 更新整段信息，old.apply(t) 在已有标记之后执行 t，Tag() 表示空操作。
@@ -335,8 +336,9 @@ struct SplayEngine:Nodes<Info,Tag,SplayFields>{
 	}
 };
 
-template<class Info,class Tag,class Engine>
+template<class Info,class Tag,class Engine,int Base=0>
 class Sequence:private Engine{
+	static_assert(Base==0||Base==1);
 	int root=0;
 
 	static constexpr bool is_splay=std::is_same_v<Engine,SplayEngine<Info,Tag>>;
@@ -346,6 +348,8 @@ class Sequence:private Engine{
 	};
 
 	Parts isolate(int l,int r){
+		l-=Base;
+		r-=Base;
 		assert(0<=l&&l<=r&&r<size());
 		auto [prefix,right]=this->split(root,r+1);
 		if constexpr(is_splay){
@@ -409,8 +413,9 @@ public:
 
 	Info all() const{return this->a[root].sum;}
 
-	// insert(pos,x) 在原下标 pos 之前插入，pos=size() 表示追加。
+	// insert(pos,x) 在原下标 pos 之前插入，pos=Base+size() 表示追加。
 	void insert(int pos,const Info &x){
+		pos-=Base;
 		assert(0<=pos&&pos<=size());
 		int node=this->leaf(x);
 		auto [l,r]=this->split(root,pos);
@@ -424,9 +429,9 @@ public:
 	}
 
 	void set(int pos,const Info &x){
-		assert(0<=pos&&pos<size());
+		assert(Base<=pos&&pos-Base<size());
 		if constexpr(is_splay){
-			root=this->kth(root,pos);
+			root=this->kth(root,pos-Base);
 			this->a[root].value=x;
 			this->pull(root);
 			return;
@@ -440,9 +445,9 @@ public:
 
 	Info query(int l,int r){
 		if(l>r) return Info();
-		if(l==0&&r==size()-1) return all();
-		assert(0<=l&&r<size());
-		if constexpr(!is_splay) return this->query_range(root,l,r);
+		if(l==Base&&r-Base==size()-1) return all();
+		assert(Base<=l&&r-Base<size());
+		if constexpr(!is_splay) return this->query_range(root,l-Base,r-Base);
 		auto p=isolate(l,r);
 		Info result=this->a[p.mid].sum;
 		restore(p);
@@ -465,19 +470,21 @@ public:
 };
 } // 命名空间 dynamic_detail
 
-// 两种文艺平衡树使用相同的 从 0 编号的闭区间接口。建树 O(n)，FHQ 每次操作期望 O(log n)，
+// 两种文艺平衡树的闭区间从 Base 编号。输入和 values() 都只含实际元素。
+// 建树 O(n)，FHQ 每次操作期望 O(log n)，
 // Splay 每次操作均摊 O(log n)。两者均迭代分裂与合并，回收删除的节点。
-template<class Info,class Tag>
-using FHQTreap=dynamic_detail::Sequence<Info,Tag,dynamic_detail::TreapEngine<Info,Tag>>;
-template<class Info,class Tag>
-using Splay=dynamic_detail::Sequence<Info,Tag,dynamic_detail::SplayEngine<Info,Tag>>;
+template<class Info,class Tag,int Base=0>
+using FHQTreap=dynamic_detail::Sequence<Info,Tag,dynamic_detail::TreapEngine<Info,Tag>,Base>;
+template<class Info,class Tag,int Base=0>
+using Splay=dynamic_detail::Sequence<Info,Tag,dynamic_detail::SplayEngine<Info,Tag>,Base>;
 
-// LCT 管理固定编号 0..n-1 的森林，每个点存一个 Info。初始无边；沿 u->v 方向查询。
+// LCT 管理固定编号 Base..Base+n-1 的森林，每个点存一个 Info。初始无边；沿 u->v 方向查询。
 // query_path/apply_path 要求已经连通。link 遇到环返回 false，cut 遇到非直接相连的点返回 false。
 // makeroot 会翻转根路径。用于普通点权时，单个顶点的信息应在 reverse() 后保持相同。
 // 所有树操作均摊 O(log n)，无递归。
-template<class Info,class Tag>
+template<class Info,class Tag,int Base=0>
 class LinkCutTree:private dynamic_detail::SplayEngine<Info,Tag>{
+	static_assert(Base==0||Base==1);
 	using Engine=dynamic_detail::SplayEngine<Info,Tag>;
 	using Engine::a;
 	using Engine::pull;
@@ -485,8 +492,8 @@ class LinkCutTree:private dynamic_detail::SplayEngine<Info,Tag>{
 	using Engine::splay;
 
 	int id(int v) const{
-		assert(0<=v&&v<int(a.size())-1);
-		return v+1;
+		assert(Base<=v&&v-Base<int(a.size())-1);
+		return v-Base+1;
 	}
 
 	void access(int x){
@@ -532,7 +539,7 @@ public:
 			push(x);
 		}
 		this->splay_clean(x);
-		return x-1;
+		return x-1+Base;
 	}
 
 	bool connected(int u,int v){
@@ -581,11 +588,12 @@ public:
 		return a[id(v)].sum;
 	}
 
-	// 路径按 u 到 v 排列，k 从 0 数。两点须连通。
+	// 路径按 u 到 v 排列，k 从 Base 数。两点须连通。
 	int kth_on_path(int u,int v,int k){
 		expose(u,v);
+		k-=Base;
 		assert(0<=k&&k<a[id(v)].size);
-		return this->kth(id(v),k)-1;
+		return this->kth(id(v),k)-1+Base;
 	}
 
 	void apply_path(int u,int v,const Tag &tag){
@@ -613,3 +621,5 @@ void example() {
     cp::LinkCutTree<Sum,Add> f(a); f.link(0,1); assert(f.query_path(1,0).sum == 7);
 }
 */
+
+#endif
