@@ -150,7 +150,8 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 ### 数学
 
 - [math/big-decimal.cpp](math/big-decimal.cpp)　定点高精度小数，依赖高精度整数。
-- [math/composite-binomial.cpp](math/composite-binomial.cpp)　`CompositeBinomial cb(72); cb.C(10,4);` 按质数幂预处理，各质数幂之和决定空间开销。
+- [math/lucas.cpp](math/lucas.cpp)　小质数模用 `lucas(n,k,p)`。多次查询用 `Lucas cb(7); cb.C(23,7);`，结果为 3。建表时间和空间均为 O(p)，每次查询 O(logₚ n)。
+- [math/composite-binomial.cpp](math/composite-binomial.cpp)　扩展 Lucas 用 `exlucas(n,k,m)`，支持任意正 `int` 模数。多次查询用 `ExLucas cb(72); cb.C(23,7);`，结果为 69。保留原名 `CompositeBinomial`。默认只为不超过 200 万的质数幂建表，可用第二个构造参数调整上限。单次函数和超出上限的部分直接连乘，若 k 和 n−k 都很大，优先为各质数幂建表。
 - [math/sequence-inference.cpp](math/sequence-inference.cpp)　`reconstruct_rational(x,m)` 重构界内的最简分数；`berlekamp_massey(a)` 猜线性递推；`lagrange_interp(x,y,k)` 算第 k 处的插值。若横坐标是 0 到 n−1，可用 `lagrange_consecutive(y,k)` 线性求值。递推和插值可配合质数模的 [ModInt](math/mod-int.cpp)。
 - [math/comb.cpp](math/comb.cpp)　先粘贴 [ModInt](math/mod-int.cpp)。`Comb<> cb` 提供 `cb.C(n,k)`、`P`、`H`、`Lucas`、`Catalan`、`Stirling1`（无符号）和 `Stirling2`。小质数模可写 `Comb<ModInt<7>> cb`；旧底稿的全局 `C(k,n)` 参数顺序相反。
 - [math/matrix.cpp](math/matrix.cpp)　矩阵乘法、幂、任意正模数下的行列式。矩阵秩与逆配合 [Gauss](math/gaussian-elimination.cpp)；实数与质数域方程组分别用 `Gauss<double>`、`Gauss<mint>`，异或方程组用 [Xor_Gauss](math/xor-equations.cpp)。
