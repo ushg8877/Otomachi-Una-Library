@@ -1,15 +1,16 @@
 BasedOnStyle: LLVM
 IndentWidth: 4
 ContinuationIndentWidth: 4
-ColumnLimit: 110
-UseTab: Never
+ColumnLimit: 120
+UseTab: ForIndentation
+TabWidth: 4
 AccessModifierOffset: -4
 NamespaceIndentation: None
-PointerAlignment: Left
+PointerAlignment: Right
 SortIncludes: Never
-AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortFunctionsOnASingleLine: All
 AllowShortIfStatementsOnASingleLine: WithoutElse
-AllowShortLoopsOnASingleLine: false
+AllowShortLoopsOnASingleLine: true
 AllowShortBlocksOnASingleLine: Empty
 AllowShortLambdasOnASingleLine: Inline
 BreakBeforeBraces: Attach
@@ -17,5 +18,11 @@ BinPackParameters: true
 ReflowComments: false
 
 BreakTemplateDeclarations: Yes
-SeparateDefinitionBlocks: Always
+SeparateDefinitionBlocks: Leave
 MaxEmptyLinesToKeep: 1
+FixNamespaceComments: false
+SpaceBeforeParens: Never
+AlignAfterOpenBracket: DontAlign
+AllowShortCaseLabelsOnASingleLine: true
+SpaceBeforeRangeBasedForLoopColon: false
+StatementMacros: [VEC_BINARY, VEC_ASSIGN, VEC_UNARY, BITSET_OP]

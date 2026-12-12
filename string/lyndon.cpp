@@ -4,26 +4,25 @@
 // blob/main/string/lyndon.cpp
 //
 ////////////////////////////////////////////////////////////////
-// Leading space; return 1-based closed intervals from left to right.
-// Factors are non-increasing lexicographically; O(n) time and O(1) extra space.
-vector<pair<int, int>> lyndon(string_view s, int off = 1) {
-    assert((off == 0 || off == 1) && s.size() >= size_t(off) && s.size() < INT_MAX);
-    int n = (int)s.size() - 1;
-    vector<pair<int, int>> ans;
-    for (int i = off; i <= n;) {
-        int j = i + 1, k = i;
-        while (j <= n && (unsigned char)s[k] <= (unsigned char)s[j]) {
-            k = s[k] == s[j] ? k + 1 : i;
-            j++;
-        }
-        int p = j - k;
-        while (i <= k) {
-            ans.emplace_back(i, i + p - 1);
-            i += p;
-        }
-    }
-    return ans;
+// 首位空格占位，按从左到右的顺序返回从 1 编号的闭区间。
+// 各因子按字典序不增，时间 O(n)，额外空间 O(1)。
+vector<pair<int,int>> lyndon(string_view s,int off=1){
+	assert((off==0||off==1)&&s.size()>=size_t(off)&&s.size()<INT_MAX);
+	int n=(int)s.size()-1;
+	vector<pair<int,int>> ans;
+	for(int i=off;i<=n;){
+		int j=i+1,k=i;
+		while(j<=n&&(unsigned char)s[k]<=(unsigned char)s[j]){
+			k=s[k]==s[j]?k+1:i;
+			j++;
+		}
+		int p=j-k;
+		// 周期串可能一次产生大量等长因子，整批分配输出空间。
+		if((k-i)/p>64) ans.reserve(max(2*ans.size(),ans.size()+(k-i)/p+1));
+		while(i<=k){
+			ans.emplace_back(i,i+p-1);
+			i+=p;
+		}
+	}
+	return ans;
 }
-
-// end for string/lyndon.cpp
-/////////////////////////

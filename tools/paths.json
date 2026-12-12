@@ -1,0 +1,21 @@
+{
+    "algorithm/inversion-count.cpp": "sequence/inversion-count.cpp",
+    "algorithm/lcs.cpp": "sequence/lcs.cpp",
+    "algorithm/lis.cpp": "sequence/lis.cpp",
+    "algorithm/max-subarray.cpp": "sequence/max-subarray.cpp",
+    "algorithm/window-min-max.cpp": "sequence/window-min-max.cpp",
+    "basic/DSU.cpp": "data-structure/disjoint-set.cpp",
+    "basic/coordinate-compression.cpp": "basic/basic.hpp",
+    "basic/sequence.hpp": "sequence/stats-window.hpp",
+    "generic/seq-base.hpp": "sequence/stats-window.hpp",
+    "generic/seq-bit.hpp": "sequence/bit.hpp",
+    "generic/seq-dp.hpp": "sequence/dp.hpp",
+    "generic/seq-permutation.hpp": "sequence/permutation.hpp",
+    "generic/seq-poly.hpp": "sequence/polynomial.hpp",
+    "generic/seq-range.hpp": "sequence/range.hpp",
+    "generic/seq-string.hpp": "sequence/string.hpp",
+    "generic/sequence.hpp": "sequence/all.hpp",
+    "graph/flow/01-bfs.cpp": "graph/01-bfs.cpp",
+    "graph/graph-basic.cpp": "graph/all.hpp",
+    "tree/tree-basic.cpp": "tree/all.hpp"
+}

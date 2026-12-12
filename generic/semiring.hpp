@@ -1,88 +1,88 @@
 #pragma once
 
-namespace cp {
+namespace cp{
 
 // 半环元素 S{} 为加法单位元。S::one() 为乘法单位元。S 只需提供 + 和 *。
 // 普通整数、浮点、ModInt 可直接作元素，此时用 S(1) 作乘法单位元。
-namespace semiring_detail {
-template <class S>
-auto one(int) -> decltype(S::one()) {
-    return S::one();
+namespace semiring_detail{
+template<class S>
+auto one(int) -> decltype(S::one()){
+	return S::one();
 }
 
-template <class S>
-S one(long) {
-    return S(1);
+template<class S>
+S one(long){
+	return S(1);
 }
-} // namespace semiring_detail
+} // 命名空间 semiring_detail
 
 // 四种预设示例：
 // ArithmeticSemiring<int> a(2), b(3);          // (a*b+a).value == 8
 // MinPlus<int> u(7), v(3);                     // (u+v).value == 3, (u*v).value == 10
 // MaxPlus<int> p(-5), q(2);                    // (p+q).value == 2, (p*q).value == -3
 // BooleanSemiring x(true), y(false);           // (x+y).value == true, (x*y).value == false
-template <class T>
-struct ArithmeticSemiring {
-    T value{};
-    ArithmeticSemiring() = default;
+template<class T>
+struct ArithmeticSemiring{
+	T value{};
+	ArithmeticSemiring()=default;
 
-    explicit ArithmeticSemiring(T x) : value(std::move(x)) {}
+	explicit ArithmeticSemiring(T x):value(std::move(x)){}
 
-    static ArithmeticSemiring one() { return ArithmeticSemiring(T(1)); }
+	static ArithmeticSemiring one(){return ArithmeticSemiring(T(1));}
 
-    friend ArithmeticSemiring operator+(const ArithmeticSemiring& a, const ArithmeticSemiring& b) {
-        return ArithmeticSemiring(a.value + b.value);
-    }
+	friend ArithmeticSemiring operator+(const ArithmeticSemiring &a,const ArithmeticSemiring &b){
+		return ArithmeticSemiring(a.value+b.value);
+	}
 
-    friend ArithmeticSemiring operator*(const ArithmeticSemiring& a, const ArithmeticSemiring& b) {
-        return ArithmeticSemiring(a.value * b.value);
-    }
+	friend ArithmeticSemiring operator*(const ArithmeticSemiring &a,const ArithmeticSemiring &b){
+		return ArithmeticSemiring(a.value*b.value);
+	}
 };
 
 // MinPlus 以 max() 代表 +inf；MaxPlus 以 lowest() 代表 -inf。
 // 有限数值和有限路径的中间权和都须可表示，且不与保留值相等。
-template <class T, bool Minimize>
-struct TropicalSemiring {
-    static constexpr T unreachable() {
-        return Minimize ? std::numeric_limits<T>::max() : std::numeric_limits<T>::lowest();
-    }
+template<class T,bool Minimize>
+struct TropicalSemiring{
+	static constexpr T unreachable(){
+		return Minimize?std::numeric_limits<T>::max():std::numeric_limits<T>::lowest();
+	}
 
-    T value = unreachable();
-    TropicalSemiring() = default;
+	T value=unreachable();
+	TropicalSemiring()=default;
 
-    explicit TropicalSemiring(T x) : value(x) {}
+	explicit TropicalSemiring(T x):value(x){}
 
-    static TropicalSemiring one() { return TropicalSemiring(T(0)); }
+	static TropicalSemiring one(){return TropicalSemiring(T(0));}
 
-    friend TropicalSemiring operator+(TropicalSemiring a, TropicalSemiring b) {
-        return (Minimize ? b.value < a.value : a.value < b.value) ? b : a;
-    }
+	friend TropicalSemiring operator+(TropicalSemiring a,TropicalSemiring b){
+		return (Minimize?b.value<a.value:a.value<b.value)?b:a;
+	}
 
-    friend TropicalSemiring operator*(TropicalSemiring a, TropicalSemiring b) {
-        if (a.value == unreachable() || b.value == unreachable()) return {};
-        return TropicalSemiring(a.value + b.value);
-    }
+	friend TropicalSemiring operator*(TropicalSemiring a,TropicalSemiring b){
+		if(a.value==unreachable()||b.value==unreachable()) return {};
+		return TropicalSemiring(a.value+b.value);
+	}
 };
-template <class T>
-using MinPlus = TropicalSemiring<T, true>;
-template <class T>
-using MaxPlus = TropicalSemiring<T, false>;
+template<class T>
+using MinPlus=TropicalSemiring<T,true>;
+template<class T>
+using MaxPlus=TropicalSemiring<T,false>;
 
-struct BooleanSemiring {
-    bool value = false;
-    BooleanSemiring() = default;
+struct BooleanSemiring{
+	bool value=false;
+	BooleanSemiring()=default;
 
-    explicit BooleanSemiring(bool x) : value(x) {}
+	explicit BooleanSemiring(bool x):value(x){}
 
-    static BooleanSemiring one() { return BooleanSemiring(true); }
+	static BooleanSemiring one(){return BooleanSemiring(true);}
 
-    friend BooleanSemiring operator+(BooleanSemiring a, BooleanSemiring b) {
-        return BooleanSemiring(a.value || b.value);
-    }
+	friend BooleanSemiring operator+(BooleanSemiring a,BooleanSemiring b){
+		return BooleanSemiring(a.value||b.value);
+	}
 
-    friend BooleanSemiring operator*(BooleanSemiring a, BooleanSemiring b) {
-        return BooleanSemiring(a.value && b.value);
-    }
+	friend BooleanSemiring operator*(BooleanSemiring a,BooleanSemiring b){
+		return BooleanSemiring(a.value&&b.value);
+	}
 };
 
 // N 个状态，a[i][j] 表示 i 到 j 的转移；先走 A 再走 B 为 A*B。
@@ -94,67 +94,73 @@ struct BooleanSemiring {
 // auto round_trip=step.pow(2)[0][0].value; // 5
 // 动态 DP（加上 range.hpp）：cp::SegTree<M> st(std::vector<M>{step,step});
 // st.set(1,M{}); auto cost=st.query(0,1)[0][1].value; // 3
-template <class S, std::size_t N>
-class Transition {
-    using Row = std::array<S, N>;
-    std::array<Row, N> data_{};
+template<class S,std::size_t N>
+class Transition{
+	using Row=std::array<S,N>;
+	std::array<Row,N> data_{};
 
-    struct Zero {};
+	struct Zero{};
 
-    explicit Transition(Zero) {}
+	explicit Transition(Zero){}
 
 public:
-    Transition() {
-        for (std::size_t i = 0; i < N; ++i)
-            data_[i][i] = semiring_detail::one<S>(0);
-    }
+	Transition(){
+		for(std::size_t i=0;i<N;++i) data_[i][i]=semiring_detail::one<S>(0);
+	}
 
-    static Transition zero() { return Transition(Zero{}); }
+	static Transition zero(){return Transition(Zero{});}
 
-    Row& operator[](std::size_t i) { return data_[i]; }
+	Row &operator[](std::size_t i){return data_[i];}
 
-    const Row& operator[](std::size_t i) const { return data_[i]; }
+	const Row &operator[](std::size_t i) const{return data_[i];}
 
-    friend Transition operator*(const Transition& a, const Transition& b) {
-        Transition c = zero();
-        for (std::size_t i = 0; i < N; ++i)
-            for (std::size_t k = 0; k < N; ++k)
-                for (std::size_t j = 0; j < N; ++j)
-                    c[i][j] = c[i][j] + a[i][k] * b[k][j];
-        return c;
-    }
+	friend Transition operator*(const Transition &a,const Transition &b){
+		Transition c=zero();
+		for(std::size_t i=0;i<N;++i)
+			for(std::size_t k=0;k<N;++k){
+				// 不可达状态对整行没有贡献。小矩阵交给编译器展开。
+				if constexpr(N>=8&&std::is_same_v<S,BooleanSemiring>)
+					if(!a[i][k].value) continue;
+				for(std::size_t j=0;j<N;++j) c[i][j]=c[i][j]+a[i][k]*b[k][j];
+			}
+		return c;
+	}
 
-    friend Transition operator+(const Transition& a, const Transition& b) { return a * b; }
+	friend Transition operator+(const Transition &a,const Transition &b){return a*b;}
 
-    // 右乘列向量，O(N²)。例：auto next=step.apply({S(0), S(1)});
-    Row apply(const Row& v) const {
-        Row ans{};
-        for (std::size_t i = 0; i < N; ++i)
-            for (std::size_t j = 0; j < N; ++j)
-                ans[i] = ans[i] + data_[i][j] * v[j];
-        return ans;
-    }
+	// 右乘列向量，O(N²)。例：auto next=step.apply({S(0), S(1)});
+	Row apply(const Row &v) const{
+		Row ans{};
+		for(std::size_t i=0;i<N;++i)
+			for(std::size_t j=0;j<N;++j) ans[i]=ans[i]+data_[i][j]*v[j];
+		return ans;
+	}
 
-    // 直接计算 A^e v，避免为累积结果额外维护一个 N×N 矩阵。
-    Row apply_pow(unsigned long long e, Row v) const {
-        Transition base = *this;
-        while (e) {
-            if (e & 1) v = base.apply(v);
-            e >>= 1;
-            if (e) base = base * base;
-        }
-        return v;
-    }
+	// 直接计算 A^e v，避免为累积结果额外维护一个 N×N 矩阵。
+	Row apply_pow(unsigned long long e,Row v) const{
+		Transition base=*this;
+		while(e){
+			if(e&1) v=base.apply(v);
+			e>>=1;
+			if(e) base=base*base;
+		}
+		return v;
+	}
 
-    Transition pow(unsigned long long e) const {
-        Transition ans, base = *this;
-        while (e) {
-            if (e & 1) ans = ans * base;
-            e >>= 1;
-            if (e) base = base * base;
-        }
-        return ans;
-    }
+	Transition pow(unsigned long long e) const{
+		if(!e) return {};
+		Transition base=*this;
+		while(!(e&1)){
+			base=base*base;
+			e>>=1;
+		}
+		Transition ans=base;
+		while(e>>=1){
+			base=base*base;
+			if(e&1) ans=ans*base;
+		}
+		return ans;
+	}
 };
 
-} // namespace cp
+} // 命名空间 cp

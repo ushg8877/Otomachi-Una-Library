@@ -1,11 +1,37 @@
 # 路径迁移
 
+## 分类入口
+
+下列旧路径仍可传给 `tools/assemble.py`，按右列引入。直接写 `#include` 时请使用新路径。只需建图、建树或基本序列操作时，分别选择 `graph/basic.hpp`、`tree/basic.hpp`、`sequence/basic.hpp`。
+
+- `algorithm/inversion-count.cpp` → [sequence/inversion-count.cpp](sequence/inversion-count.cpp)
+- `algorithm/lcs.cpp` → [sequence/lcs.cpp](sequence/lcs.cpp)
+- `algorithm/lis.cpp` → [sequence/lis.cpp](sequence/lis.cpp)
+- `algorithm/max-subarray.cpp` → [sequence/max-subarray.cpp](sequence/max-subarray.cpp)
+- `algorithm/window-min-max.cpp` → [sequence/window-min-max.cpp](sequence/window-min-max.cpp)
+- `basic/DSU.cpp` → [data-structure/disjoint-set.cpp](data-structure/disjoint-set.cpp)
+- `basic/coordinate-compression.cpp` → [basic/basic.hpp](basic/basic.hpp)
+- `basic/sequence.hpp` → [sequence/stats-window.hpp](sequence/stats-window.hpp)
+- `generic/seq-base.hpp` → [sequence/stats-window.hpp](sequence/stats-window.hpp)
+- `generic/seq-bit.hpp` → [sequence/bit.hpp](sequence/bit.hpp)
+- `generic/seq-dp.hpp` → [sequence/dp.hpp](sequence/dp.hpp)
+- `generic/seq-permutation.hpp` → [sequence/permutation.hpp](sequence/permutation.hpp)
+- `generic/seq-poly.hpp` → [sequence/polynomial.hpp](sequence/polynomial.hpp)
+- `generic/seq-range.hpp` → [sequence/range.hpp](sequence/range.hpp)
+- `generic/seq-string.hpp` → [sequence/string.hpp](sequence/string.hpp)
+- `generic/sequence.hpp` → [sequence/all.hpp](sequence/all.hpp)
+- `graph/flow/01-bfs.cpp` → [graph/01-bfs.cpp](graph/01-bfs.cpp)
+- `graph/graph-basic.cpp` → [graph/all.hpp](graph/all.hpp)
+- `tree/tree-basic.cpp` → [tree/all.hpp](tree/all.hpp)
+
+## 早期路径
+
 文件按算法归类，名称统一使用小写英文和连字符。旧的两个 IO 文件合并为一份。
 
 - `basic/src.cpp` → [basic/template.cpp](basic/template.cpp)
 - `basic/FastIO.cpp` → [basic/fast-io.cpp](basic/fast-io.cpp)
 - `basic/int128_IO.cpp` → [basic/fast-io.cpp](basic/fast-io.cpp)
-- `basic/Coordinate Compression.cpp` → [basic/coordinate-compression.cpp](basic/coordinate-compression.cpp)
+- `basic/Coordinate Compression.cpp` → [basic/coordinate-compression.cpp](basic/basic.hpp)
 - `basic/ModInt.cpp` → [math/mod-int.cpp](math/mod-int.cpp)
 - `basic/ModInt-nonstaticMod.cpp` → [math/dynamic-mod-int.cpp](math/dynamic-mod-int.cpp)
 - `basic/BigInt.cpp` → [math/big-int.cpp](math/big-int.cpp)

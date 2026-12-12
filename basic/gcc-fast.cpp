@@ -16,6 +16,4 @@
 #pragma GCC optimize("O3", "unroll-loops")
 #endif
 #endif
-// end for basic/gcc-fast.cpp
-/////////////////////////
-// !!!!! FAST512 requires a compatible CPU and GCC; it changes FP rules. !!!!
+// FAST512 需要处理器和编译器支持，且会改变浮点运算规则。

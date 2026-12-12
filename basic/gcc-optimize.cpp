@@ -186,10 +186,8 @@ ull sum_auto(const unsigned *a,int n){
 // g++ a.cpp -std=c++20 -O2 -S -fopt-info-vec-optimized -o a.s
 // 在对应热点函数里检查 ymm/zmm、popcnt、vpopcnt 等指令。
 
-// GCC docs: https://gcc.gnu.org/onlinedocs/gcc/
-// Optimize-Options.html; x86-Function-Attributes.html; x86-Options.html
-// Function-Specific-Option-Pragmas.html; Loop-Specific-Pragmas.html
-// Restricted-Pointers.html; Other-Builtins.html; x86-Built-in-Functions.html
-// end for basic/gcc-optimize.cpp
-/////////////////////////
-// !!!!! Check CPU support for target; Ofast changes floating-point rules. !!!!
+// 编译器文档见 https://gcc.gnu.org/onlinedocs/gcc/
+// 优化和目标属性见 Optimize-Options.html、x86-Function-Attributes.html、x86-Options.html。
+// 函数和循环指令见 Function-Specific-Option-Pragmas.html、Loop-Specific-Pragmas.html。
+// 指针及内建函数见 Restricted-Pointers.html、Other-Builtins.html、x86-Built-in-Functions.html。
+// 启用 target 前请核对处理器指令集。Ofast 会改变浮点运算规则。

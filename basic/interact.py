@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 """
-Local IO interactor: connect two executables via stdin/stdout pipes.
-Does NOT compile — pass already-built binaries.
+本地交互器。请先分别编译选手程序和交互程序。
+两个程序的标准输入和标准输出通过管道交叉相连。
+交互程序向标准错误输出判定结果，由本脚本显示。
 
-Protocol:
-  - solution stdin  <->  jury stdout
-  - solution stdout <->  jury stdin
-  - jury stderr = verdict (printed by this tester)
-
-Usage (Linux):
+使用示例
   g++ -O2 -o a a.cpp
   g++ -O2 -o a-jury a-jury.cpp
   python3 interact.py a a-jury
   python3 interact.py ./guess ./guess-jury --in guess.in
   python3 interact.py /path/to/sol /path/to/jury --tl 2
-  python3 interact.py a a-jury -q          # quiet, no interaction log
+  python3 interact.py a a-jury -q          # 安静模式，不显示交互记录
 """
 
 from __future__ import annotations
@@ -29,7 +25,7 @@ from pathlib import Path
 
 
 def resolve_exe(name: str) -> Path:
-    """Resolve an executable path. Bare names look in cwd first (./name, ./name.exe)."""
+    """解析可执行文件路径。只给出程序名时先在当前目录查找。"""
     path = Path(name)
     candidates: list[Path] = []
 
@@ -40,10 +36,10 @@ def resolve_exe(name: str) -> Path:
     ):
         candidates.append(path)
     else:
-        # bare name: prefer cwd (Linux PATH won't find ./a)
+        # 只有程序名时优先在当前目录查找，避免搜索路径不包含当前目录。
         candidates.append(Path.cwd() / path.name)
 
-    # Windows: bare "g" should also try "g.exe"
+    # 在 Windows 中，输入 g 时也尝试查找 g.exe。
     extra: list[Path] = []
     for c in candidates:
         if c.suffix.lower() != ".exe":
@@ -60,7 +56,7 @@ def resolve_exe(name: str) -> Path:
 
 
 _RESET = "\033[0m"
-# < participant (bright yellow), > jury (bright magenta) — high contrast
+# 亮黄色的 < 表示选手，亮紫色的 > 表示交互程序。
 _COLOR = {"<": "\033[93m", ">": "\033[95m"}
 _DIM = "\033[2m"
 

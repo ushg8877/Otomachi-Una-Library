@@ -2,16 +2,52 @@
 
 Otomachi Una 的 XCPC 算法模板库。使用 GNU C++17 或更新标准。
 
+## 选模板
+
+从对应目录的 `basic.hpp` 看结构体。常用操作直接写在类里，其余方法只声明，每组声明上方标了实现文件。图、树、字符串、序列和几何的 `all.hpp` 会引入本类的全部扩展。使用旧路径的脚本可继续运行，手写 `#include` 请查[迁移表](PATHS.md)。
+
+| 分类 | 基础结构体 | 按题目选择实现 |
+| --- | --- | --- |
+| [图](graph/basic.hpp) | `Graph<Directed>`，建图、读边、BFS、DFS、弱连通分量 | [Dijkstra](graph/paths/dijkstra.hpp) · [强连通](graph/connectivity/scc.hpp) · [生成树](graph/mst/forest.hpp) · [最大流](graph/flow/max-flow.hpp) · [费用流](graph/flow/cost-flow.hpp) · [带花树](graph/matching/blossom.hpp) |
+| [树](tree/basic.hpp) | `Tree`，树剖、LCA、路径、直径、重心 | [虚树](tree/virtual.hpp) · [换根 DP](tree/reroot.hpp) · [分解和启发式合并](tree/decompose.hpp) · [哈希与 Prüfer](tree/code.hpp) |
+| [字符串](string/basic.hpp) | `cp::String`，读写、访问、回文判定 | [KMP 与 Z](string/kmp.hpp) · [Manacher](string/manacher.hpp) · [哈希](string/hash.hpp) · [后缀数组](string/suffix.hpp) · [最小表示](string/lyndon.hpp) · [SAM](string/automaton/sam.hpp) · [PAM](string/automaton/pam.hpp) · [AC](string/automaton/ac.hpp) |
+| [序列](sequence/basic.hpp) | `cp::Sequence<T>`，排序、差分、前后缀、离散化 | [统计](sequence/stats.hpp) · [单调栈和滑窗](sequence/window.hpp) · [子序列](sequence/dp.hpp) · [区间查询](sequence/range.hpp) · [置换](sequence/permutation.hpp) · [位运算](sequence/bit.hpp) |
+| [网格](algorithm/basic.hpp) | `Grid<T>`，读入、旋转、翻转、邻居 | [二维前缀和与差分](algorithm/grid-prefix.hpp) · [搜索](algorithm/grid-bfs.hpp) |
+| [数据结构](data-structure/basic.hpp) | `DSU`，旧版点从 1 编号 | [枚举连通块](data-structure/disjoint-set.cpp) · [泛型并查集](generic/dsu.hpp) · [线段树](generic/range.hpp) |
+| [组合数学](math/basic.hpp) | `ModInt<P>` 和 `Comb<Mint>`，排列与组合 | [Lucas 与卡特兰数](math/comb-lucas.hpp) · [斯特林数](math/stirling.hpp) · [合数模组合数](math/composite-binomial.cpp) |
+| [数论](number-theory/basic.hpp) | `NumberTheory`，最大公约数、快速幂、扩展欧几里得 | [同余方程](number-theory/congruences.cpp) · [分解质因数](number-theory/pollard-rho.cpp) · [原根和模平方根](number-theory/modular-roots.cpp) |
+| [多项式](polynomial/basic.hpp) | `cp::Polynomial<T>`，系数、求值、求导、加减 | [FFT](polynomial/fft.hpp) · [NTT](polynomial/ntt.hpp) · [FWT](polynomial/fwt.hpp) · [形式幂级数](polynomial/fps.hpp) · [BM](polynomial/bm.hpp) · [递推](polynomial/recurrence.hpp) |
+| [几何](geometry/basic.hpp) | `Point<T>`、`Vec<T>`、`PointSet<T>` | [极角排序](geometry/arg-sort.hpp) · [凸包](geometry/convex-hull.cpp) · [旋转卡壳](geometry/calipers.cpp) · [圆](geometry/circle.cpp) |
+| [代数](generic/basic.hpp) | `cp::AddGroup<T>`、`cp::XorGroup<T>` | [模群和置换群](generic/groups.hpp) · [幺半群](generic/monoid.hpp) · [半环](generic/semiring.hpp) |
+| [数据生成](gen/basic.hpp) | `Random`，可直接调用 `rnd(l,r)` | [可运行的生成器](gen/gen.cpp) |
+| [基础工具](basic/basic.hpp) | `compress<T,0>`，原地离散化 | [比赛底稿](basic/template.cpp) · [快读快写](basic/fast-io.cpp) · [完整调试输出](basic/debug.cpp) |
+
+### 已经有了基础类，怎么再加一个算法
+
+例如先贴 [字符串基础类](string/basic.hpp)，写到一半要查后缀数组。可以从 [suffix.hpp](string/suffix.hpp) 的本地引用之后开始贴，也可以让脚本补齐尚未贴过的依赖。所有定义都放在 `main` 前。
+
+```powershell
+python tools/assemble.py --fragment string/basic.hpp
+python tools/assemble.py --after string/basic.hpp string/suffix.hpp
+```
+
+```cpp
+cp::String s("banana");
+auto a=s.suffix_array(); // a.sa 为 {5,3,1,0,4,2}
+```
+
+如果开题时就知道要用哪些算法，直接写 `python tools/assemble.py string/suffix.hpp -o solve.cpp`。这样会自动带上底稿，删掉未选中的接口声明。希望之后还能追加实现时，加 `--keep-interfaces`。用 `--after` 可以重复指定已粘贴的模块。
+
 ## 如何使用
 
 以 [basic/template.cpp](basic/template.cpp) 为底稿，在 `main` 前加入需要的算法。标准库由底稿统一引入。新写的 `cp` 模块、`Graph` 和 `Tree` 从 0 编号，读边默认减去 `off=1`。旧版单项模板保留原下标，特别是 `setN(n)` 常表示 1 到 n。区间端点以各模板的接口注释为准。
 
 - **按需拼成单文件**。在库根目录运行下面的命令，[assemble.py](tools/assemble.py) 会按依赖顺序插入所选片段、去重并写入新文件。省略 `-o` 时输出到标准输出。需要 Python 3。生成的 C++ 文件可以单独复制到评测机。
 - **直接粘贴**。按文件注释先放依赖，再放算法。例如 `string/runs.cpp` 需要依次放入 `data-structure/linear-rmq.cpp` 和 `string/suffix-array.cpp`。同名的 `mint`、`poly`、`segt` 实现各选一份。
-- **在本地包含**。用 `#include "generic/seq-dp.hpp"` 即可调用 `cp::Sequence<int> a{3,1,2}; auto s=a.lis();`。只用基础操作时用 [basic/sequence.hpp](basic/sequence.hpp)，需要全部扩展时用 [generic/sequence.hpp](generic/sequence.hpp)。[泛型接口速查](generic/README.md) · [可运行示例](generic/examples.cpp)
+- **在本地包含**。用 `#include "sequence/dp.hpp"` 即可调用 `cp::Sequence<int> a{3,1,2}; auto s=a.lis();`。只用基础操作时用 [sequence/basic.hpp](sequence/basic.hpp)，需要全部扩展时用 [sequence/all.hpp](sequence/all.hpp)。[泛型接口速查](generic/README.md) · [可运行示例](generic/examples.cpp)
 
 ```powershell
-python tools/assemble.py tree/tree-basic.cpp generic/seq-dp.hpp -o solve.cpp
+python tools/assemble.py tree/basic.hpp sequence/dp.hpp -o solve.cpp
 g++ -std=gnu++17 -O2 solve.cpp -o solve.exe
 ```
 
@@ -23,16 +59,32 @@ g++ -std=gnu++17 -O2 solve.cpp -o solve.exe
 
 `manual/icpc/code` 是旧手册的历史代码快照。`manual/tools/build_icpc_handbook.py` 可从当前模板生成另一本 `generated-handbook.tex`，不会覆盖考场手册，也不会自动替换成简化算法。使用手册在 manual 目录运行 XeLaTeX 三次即可重建。
 
+## 调试和性能测试
+
+在 [template.cpp](basic/template.cpp) 里直接写 `debug(dq,pq)`。用 `-DDEBUG` 打开 `cerr`、`debug`、`debugl` 和 `dbg`，可以同时打印任意多个表达式。只开 `-DLOCAL` 时，`dbg` 仍可用，输入和输出会重定向到 `Otomachi_Una.in` 和 `Otomachi_Una.out`。重定向写在 `assert(freopen(...))` 中，本地读写文件时不要同时传 `-DNDEBUG`。提交时去掉这两个选项，调试宏的参数不会求值。
+
+```cpp
+deque<int> dq{3,8,1};
+priority_queue<int> pq;
+for(int x:dq) pq.push(x);
+debug(dq,pq);              // dq=[3,8,1], pq=[8,3,1]
+debugl("堆顶为"<<pq.top(),dq.size());
+```
+
+每个容器最多预览 50 项。`deque` 从前往后看，`queue`、`priority_queue` 和 `stack` 先复制一份，再按弹出顺序打印。原容器不变，复制需要 O(n) 时间和空间。
+
+- 用 `python tools/format.py --check basic/template.cpp` 检查排版。去掉 `--check` 可直接整理指定文件。脚本调用 `clang-format`，再收紧运算符和括号周围的空格。
+- 用 `python tools/benchmark.py --baseline 5cbb60b --repeat 5` 复测。只测图论时加 `--suite graph`。用例和计时范围见[本机测试记录](PERFORMANCE.md)。
+
 ## 模板目录
 
 ### 基础
 
 - [basic/template.cpp](basic/template.cpp)　`first_true` 和 `last_true` 在整数闭区间上二分，返回 `optional`，支持跨越 64 位有符号数的完整值域。
-- [basic/DSU.cpp](basic/DSU.cpp)　旧路径，接口与 [disjoint-set.cpp](data-structure/disjoint-set.cpp) 相同。
 - [basic/gcc-fast.cpp](basic/gcc-fast.cpp) · [优化选项示例](basic/gcc-optimize.cpp) · [QOJ 专用片段](basic/gcc-qoj.cpp)　按目标 CPU、编译器与浮点要求选用。
-- [basic/sequence.hpp](basic/sequence.hpp)　单文件 `Sequence<T>`，读写、增删、排序、前后缀和、离散化、频次统计、单调栈和滑窗。
-- [basic/debug.cpp](basic/debug.cpp)　用 `-DLOCAL` 开启 `dbg(a,b,...)`，支持嵌套 STL 容器、元组与队列。提交时参数不求值。
-- [basic/coordinate-compression.cpp](basic/coordinate-compression.cpp)
+- [sequence/basic.hpp](sequence/basic.hpp)　序列读写、增删、排序和基础变换。统计、单调栈和滑窗合用 [stats-window.hpp](sequence/stats-window.hpp)。
+- [basic/debug.cpp](basic/debug.cpp)　需要完整输出时可额外加入。用 `-DLOCAL` 开启无预览上限的 `dbg(a,b,...)`。
+- [basic/basic.hpp](basic/basic.hpp)
 - [basic/fast-io.cpp](basic/fast-io.cpp)
 - [basic/vector.cpp](basic/vector.cpp)
 
@@ -40,13 +92,13 @@ g++ -std=gnu++17 -O2 solve.cpp -o solve.exe
 
 - [algorithm/state-search.cpp](algorithm/state-search.cpp)　给出后继函数即可打表。`state_bfs(s,next)` 返回步数与前驱，`path_to(t)` 还原方案；`state_reachable` 枚举可达状态。`sg_solver` 支持无环博弈，能查询必胜态和获胜着法。显式给出博弈图时也可以用 [SG_Game](math/sprague-grundy.cpp)。
 - [algorithm/enumeration.cpp](algorithm/enumeration.cpp)　`enum_partitions(n)` 枚举整数划分，`enum_subsets(mask)` 枚举子集，`enum_k_subsets(n,k,visit)` 枚举固定大小的子集。
-- [algorithm/enumerate-trees.cpp](algorithm/enumerate-trees.cpp)　`enum_trees(n,visit)` 通过 Prüfer 序列枚举标号树，先粘贴 [Tree](tree/tree-basic.cpp)。划分、子集和标号树均可逐个回调，节省空间。
+- [algorithm/enumerate-trees.cpp](algorithm/enumerate-trees.cpp)　`enum_trees(n,visit)` 通过 Prüfer 序列枚举标号树，使用 [树的编解码扩展](tree/code.hpp)。划分、子集和标号树均可逐个回调，节省空间。
 - [algorithm/grid.cpp](algorithm/grid.cpp)　`Grid<char>` 和 `Grid<int>` 均可读入、旋转、翻转和网格 BFS。`bfs_if(sources,passable,8)` 支持自定义通行条件，`bfs01(start,cost)` 接受 0/1 边权，负数表示禁行。前缀和用 `g.prefix_sum_2d().query_rect(...)`；矩形加先取 `auto d=g.diff_2d()`，多次 `add_rect` 后用 `d.values()` 还原。矩形为左闭右开。
-- [algorithm/lis.cpp](algorithm/lis.cpp)　最长严格上升子序列长度 `LIS(a)`，最长不降用 `LIS(a,false)`
-- [algorithm/lcs.cpp](algorithm/lcs.cpp)　最长公共子序列长度 `LCS(a,b)`，支持两个 vector 或两个 string
-- [algorithm/inversion-count.cpp](algorithm/inversion-count.cpp)　逆序对数 `inv_count(a)`，返回 ll
-- [algorithm/window-min-max.cpp](algorithm/window-min-max.cpp)　长为 k 的每个窗口的最小值、最大值 `window_min(a,k)`、`window_max(a,k)`
-- [algorithm/max-subarray.cpp](algorithm/max-subarray.cpp)　非空连续子段的最大和 `max_subarray(a)`，要求 a 非空
+- [sequence/lis.cpp](sequence/lis.cpp)　最长严格上升子序列长度 `LIS(a)`，最长不降用 `LIS(a,false)`
+- [sequence/lcs.cpp](sequence/lcs.cpp)　最长公共子序列长度 `LCS(a,b)`，支持两个 vector 或两个 string
+- [sequence/inversion-count.cpp](sequence/inversion-count.cpp)　逆序对数 `inv_count(a)`，返回 ll
+- [sequence/window-min-max.cpp](sequence/window-min-max.cpp)　长为 k 的每个窗口的最小值、最大值 `window_min(a,k)`、`window_max(a,k)`
+- [sequence/max-subarray.cpp](sequence/max-subarray.cpp)　非空连续子段的最大和 `max_subarray(a)`，要求 a 非空
 - [algorithm/merge-intervals.cpp](algorithm/merge-intervals.cpp)　闭区间求并 `merge_intervals(a)`，返回排好序的不相交区间
 
 ### 数据生成
@@ -55,7 +107,7 @@ g++ -std=gnu++17 -O2 solve.cpp -o solve.exe
 
 整数、实数、排列和字符串分别用 `rnd(l,r)`、`rnd.real(l,r)`、`gen_perm` 和 `gen_string`。树形可选 `gen_tree`、`gen_chain`、`gen_star`、`gen_caterpillar(n,spine)`。`gen_graph(n,m)` 默认连通，`gen_dag(n,m,true)` 生成弱连通 DAG。
 
-直接复制 [gen/gen.cpp](gen/gen.cpp) 即可编译运行。改文件末尾的 `generate()` 就能换成题目的输入格式。默认输出一棵随机带权树，首行为点数 `n`，接下来 `n-1` 行各有一条边 `u v w`。
+在仓库内直接编译 [gen/gen.cpp](gen/gen.cpp)。需要复制到别处时，执行 `python tools/assemble.py gen/gen.cpp -o gen.cpp` 导出含随机数引擎的独立源文件。改文件末尾的 `generate()` 就能换成题目的输入格式。默认输出一棵随机带权树，首行为点数 `n`，接下来 `n-1` 行各有一条边 `u v w`。
 
 ```powershell
 g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
@@ -102,7 +154,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 图论
 
-- [graph/graph-basic.cpp](graph/graph-basic.cpp)　`Graph<> g(n)` 建无向图，`Graph<true> g(n)` 建有向图。`g.read_wedge(m)` 默认读入 1-based 端点，后续查询用 0-based 点号。涵盖连通性、最短路、生成树、欧拉路、网络流、匹配和特殊图。常用接口索引在源码开头。
+- [graph/basic.hpp](graph/basic.hpp)　`Graph<> g(n)` 建无向图，`Graph<true> g(n)` 建有向图。`g.read_wedge(m)` 默认读入 1-based 端点，后续查询用 0-based 点号。按接口前的路径引入扩展。旧版全部方法可用 [graph/all.hpp](graph/all.hpp)。
 - [graph/01-bfs.cpp](graph/01-bfs.cpp)
 - [graph/bfs.cpp](graph/bfs.cpp)
 - [graph/block-cut-tree.cpp](graph/block-cut-tree.cpp)
@@ -123,7 +175,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 树
 
-- [tree/tree-basic.cpp](tree/tree-basic.cpp)　`Tree t(n); t.read_edge(n-1); t.hld_init(0);` 后可直接调用 `lca`、`dist`、`jump`，或用 `get_path_segments` 按路径方向拆成 DFS 序闭区间。换根查询使用 `rooted_lca(u,v,rt)` 和 `rooted_size(u,rt)`，泛型换根 DP 用 `rerooting<Info>(finish,lift)`。另含直径、重心、长链剖分、虚树、点分治、树上启发式合并、树哈希和 Prüfer 编解码。
+- [tree/basic.hpp](tree/basic.hpp)　`Tree t(n); t.read_edge(n-1); t.hld_init(0);` 后可直接调用 `lca`、`dist`、`jump`，或用 `get_path_segments` 按路径方向拆成 DFS 序闭区间。换根查询使用 `rooted_lca(u,v,rt)` 和 `rooted_size(u,rt)`，泛型换根 DP 用 `rerooting<Info>(finish,lift)`。需要所有扩展时用 [tree/all.hpp](tree/all.hpp)。
 - [tree/centroid-tree.cpp](tree/centroid-tree.cpp)　点分树。
 - [tree/long-chain-decomposition.cpp](tree/long-chain-decomposition.cpp)　长链剖分。
 - [tree/virtual-tree.cpp](tree/virtual-tree.cpp)　从关键点构建虚树，可传入兼容的树剖布局。
@@ -134,7 +186,9 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 字符串
 
-`AC`、`SAM`、`GSAM`、`PAM` 默认处理带前导空格的小写字符串。连续字符集可写成 `DenseAC<10,'0'>` 或 `DenseSAM<256,0>`。大字符集也可以使用 [稀疏自动机](generic/seq-string.hpp)。`border(s,0)`、`z_function(s,0)`、`Manacher::build(s,0)` 支持普通 0-based 串。
+[cp::String](string/basic.hpp) 从 0 编号，直接使用普通字符串。要对一般序列调用这些算法，选 [sequence/string.hpp](sequence/string.hpp)。下面单独列出的旧版字符串模板使用各自的编号约定。
+
+`AC`、`SAM`、`GSAM`、`PAM` 默认处理带前导空格的小写字符串。连续字符集可写成 `DenseAC<10,'0'>` 或 `DenseSAM<256,0>`。大字符集也可以使用 [稀疏自动机](sequence/string.hpp)。`border(s,0)`、`z_function(s,0)`、`Manacher::build(s,0)` 支持普通 0-based 串。
 
 - [string/aho-corasick.cpp](string/aho-corasick.cpp)
 - [string/generalized-suffix-automaton.cpp](string/generalized-suffix-automaton.cpp)
@@ -145,7 +199,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 - [string/rolling-hash.cpp](string/rolling-hash.cpp)
 - [string/runs.cpp](string/runs.cpp)
 - [string/suffix-array.cpp](string/suffix-array.cpp)
-- [string/suffix-automaton.cpp](string/suffix-automaton.cpp)
+- [string/suffix-automaton.cpp](string/suffix-automaton.cpp)　只统计出现次数可用 `build_counts(s)` 跳过后缀链接树的构造。
 
 ### 数学
 
@@ -153,7 +207,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 - [math/lucas.cpp](math/lucas.cpp)　小质数模用 `lucas(n,k,p)`。多次查询用 `Lucas cb(7); cb.C(23,7);`，结果为 3。建表时间和空间均为 O(p)，每次查询 O(logₚ n)。
 - [math/composite-binomial.cpp](math/composite-binomial.cpp)　扩展 Lucas 用 `exlucas(n,k,m)`，支持任意正 `int` 模数。多次查询用 `ExLucas cb(72); cb.C(23,7);`，结果为 69。保留原名 `CompositeBinomial`。默认只为不超过 200 万的质数幂建表，可用第二个构造参数调整上限。单次函数和超出上限的部分直接连乘，若 k 和 n−k 都很大，优先为各质数幂建表。
 - [math/sequence-inference.cpp](math/sequence-inference.cpp)　`reconstruct_rational(x,m)` 重构界内的最简分数；`berlekamp_massey(a)` 猜线性递推；`lagrange_interp(x,y,k)` 算第 k 处的插值。若横坐标是 0 到 n−1，可用 `lagrange_consecutive(y,k)` 线性求值。递推和插值可配合质数模的 [ModInt](math/mod-int.cpp)。
-- [math/comb.cpp](math/comb.cpp)　先粘贴 [ModInt](math/mod-int.cpp)。`Comb<> cb` 提供 `cb.C(n,k)`、`P`、`H`、`Lucas`、`Catalan`、`Stirling1`（无符号）和 `Stirling2`。小质数模可写 `Comb<ModInt<7>> cb`；旧底稿的全局 `C(k,n)` 参数顺序相反。
+- [math/comb.cpp](math/comb.cpp)　汇总 [组合数学基础](math/basic.hpp) 及两个扩展。`Comb<> cb` 提供 `cb.C(n,k)`、`P`、`H`、`Lucas`、`Catalan`、`Stirling1`（无符号）和 `Stirling2`。小质数模可写 `Comb<ModInt<7>> cb`；旧底稿的全局 `C(k,n)` 参数顺序相反。
 - [math/matrix.cpp](math/matrix.cpp)　矩阵乘法、幂、任意正模数下的行列式。矩阵秩与逆配合 [Gauss](math/gaussian-elimination.cpp)；实数与质数域方程组分别用 `Gauss<double>`、`Gauss<mint>`，异或方程组用 [Xor_Gauss](math/xor-equations.cpp)。
 - [math/simplex.cpp](math/simplex.cpp)　`Simplex::solve(A,b,c)` 在 `Ax≤b, x≥0` 下最大化目标值，返回状态、最优值和一组最优解。
 - [math/big-int.cpp](math/big-int.cpp)

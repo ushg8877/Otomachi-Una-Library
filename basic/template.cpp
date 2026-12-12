@@ -4,183 +4,294 @@
 // blob/main/basic/template.cpp
 //
 ////////////////////////////////////////////////////////////////
-#include <bits/stdc++.h>
+#include<bits/stdc++.h>
 using namespace std;
-using ll = long long;
-using ull = unsigned long long;
-// DEBUG enables cerr/debug; LOCAL redirects Otomachi_Una.in/out.
-#ifndef DEBUG
-#define cerr                                                                                                 \
-    for (; false;)                                                                                           \
-    cerr
-#endif
-template <typename T>
-inline constexpr T inf = T{};
-template <>
+using ll=long long;
+using ull=unsigned long long;
+
+template<typename T>
+inline constexpr T inf=T{};
+template<>
 inline constexpr int inf<int> = 1010000000;
-template <>
-inline constexpr long long inf<long long> = 2020000000000000000LL;
-// 先声明两个重载，使 vector<array<...>> 和 array<vector<...>> 可以互相嵌套。
-template <class T, size_t N>
-istream& operator>>(istream&, array<T, N>&);
-template <class T>
-istream& operator>>(istream&, vector<T>&);
-template <class T, size_t N>
-ostream& operator<<(ostream&, const array<T, N>&);
-template <class T>
-ostream& operator<<(ostream&, const vector<T>&);
+template<>
+inline constexpr ll inf<ll> = 2020000000000000000LL;
 
-template <class T, size_t N>
-istream& operator>>(istream& in, array<T, N>& a) {
-    for (auto& x : a)
-        if (!(in >> x)) break;
-    return in;
+// 容器内的 128 位整数读入需配合 fast-io.cpp。
+istream &operator>>(istream &,__int128 &);
+istream &operator>>(istream &,__uint128_t &);
+
+// 读入前先确定大小。两个声明使 array 和 vector 可以任意嵌套。
+template<typename T,size_t N>
+istream &operator>>(istream &,array<T,N> &);
+template<typename T>
+istream &operator>>(istream &,vector<T> &);
+
+template<typename T,size_t N>
+istream &operator>>(istream &in,array<T,N> &a){
+	for(auto &x:a)
+		if(!(in>>x)) break;
+	return in;
 }
 
-template <class T>
-istream& operator>>(istream& in, vector<T>& a) {
-    if constexpr (is_same_v<T, bool>) {
-        for (auto bit : a) {
-            bool x;
-            if (!(in >> x)) break;
-            bit = x;
-        }
-    } else {
-        for (auto& x : a)
-            if (!(in >> x)) break;
-    }
-    return in;
+template<typename T>
+istream &operator>>(istream &in,vector<T> &a){
+	if constexpr(is_same_v<T,bool>){
+		for(auto bit:a){
+			bool x;
+			if(!(in>>x)) break;
+			bit=x;
+		}
+	} else{
+		for(auto &x:a)
+			if(!(in>>x)) break;
+	}
+	return in;
 }
 
-// 调试输出保留最多 50 个元素，整行答案用 Sequence::print 或 Writer::print。
-template <class Range>
-ostream& print_preview(ostream& out, const Range& a) {
-    out << '[';
-    for (size_t i = 0; i < a.size(); ++i) {
-        if (i) out << ',';
-        if (i == 50) {
-            out << "...(total " << a.size() << " elements)";
-            break;
-        }
-        out << a[i];
-    }
-    return out << ']';
+// 容器预览最多展示 50 项。输出完整答案请逐项写出。
+namespace preview{
+constexpr size_t limit=50;
+
+template<class T,class=void>
+struct iterable:false_type{};
+
+template<typename T>
+struct iterable<T,void_t<decltype(begin(declval<const T &>())),decltype(end(declval<const T &>()))>>:true_type{};
+
+template<typename T>
+void value(ostream &out,const T &x);
+
+// 只在打印时复制适配器，按实际出队顺序展示，保留原堆的比较器。
+template<class Q,class Peek>
+ostream &adapter(ostream &out,Q q,Peek peek){
+	size_t n=q.size();
+	out<<'[';
+	for(size_t i=0;i<min(n,limit);++i){
+		if(i) out<<',';
+		value(out,peek(q));
+		q.pop();
+	}
+	if(n>limit) out<<",...(total "<<n<<" elements)";
+	return out<<']';
+}
+} // 命名空间 preview
+
+template<class T,class C,class Compare>
+ostream &operator<<(ostream &out,const priority_queue<T,C,Compare> &q){
+	return preview::adapter(out,q,[](const auto &a) -> decltype(auto){return a.top();});
 }
 
-template <class T, size_t N>
-ostream& operator<<(ostream& out, const array<T, N>& a) {
-    return print_preview(out, a);
+template<class T,class C>
+ostream &operator<<(ostream &out,const queue<T,C> &q){
+	return preview::adapter(out,q,[](const auto &a) -> decltype(auto){return a.front();});
 }
 
-template <class T>
-ostream& operator<<(ostream& out, const vector<T>& a) {
-    return print_preview(out, a);
+template<class T,class C>
+ostream &operator<<(ostream &out,const stack<T,C> &s){
+	return preview::adapter(out,s,[](const auto &a) -> decltype(auto){return a.top();});
 }
 
+template<class Range>
+ostream &print_preview(ostream &out,const Range &a){
+	out<<'[';
+	size_t i=0;
+	for(const auto &x:a){
+		if(i) out<<',';
+		if(i++==preview::limit){
+			out<<"...(total "<<distance(begin(a),end(a))<<" elements)";
+			break;
+		}
+		preview::value(out,x);
+	}
+	return out<<']';
+}
+
+template<typename T,size_t N>
+ostream &operator<<(ostream &out,const array<T,N> &a){
+	return print_preview(out,a);
+}
+
+template<class T,class Alloc>
+ostream &operator<<(ostream &out,const vector<T,Alloc> &a){
+	return print_preview(out,a);
+}
+
+template<class T,class Alloc>
+ostream &operator<<(ostream &out,const deque<T,Alloc> &a){
+	return print_preview(out,a);
+}
+
+template<class A,class B>
+ostream &operator<<(ostream &out,const pair<A,B> &p){
+	out<<'(';
+	preview::value(out,p.first);
+	out<<',';
+	preview::value(out,p.second);
+	return out<<')';
+}
+
+template<class... Ts>
+ostream &operator<<(ostream &out,const tuple<Ts...> &t){
+	out<<'(';
+	apply(
+	    [&](const auto &...xs){
+		    size_t i=0;
+		    ((out<<(i++?",":""),preview::value(out,xs)),...);
+	    },
+	    t);
+	return out<<')';
+}
+
+namespace preview{
+template<typename T>
+void value(ostream &out,const T &x){
+	if constexpr(is_same_v<T,__int128>||is_same_v<T,__uint128_t>){
+		__uint128_t u=x;
+		if(x<0) out<<'-',u=0-u;
+		char digits[40], *p=digits+40;
+		do{
+			*--p=char('0'+u%10);
+			u/=10;
+		} while(u);
+		out.write(p,digits+40-p);
+	} else if constexpr(iterable<T>::value&&!is_convertible_v<const T &,string_view>){
+		print_preview(out,x);
+	} else{
+		out<<x;
+	}
+}
+
+#if defined(DEBUG) || defined(LOCAL)
+// 跳过函数实参和字符串内部的逗号，例如 debug(min(x,y), dq, pq)。
+inline string_view next_name(string_view &names){
+	int depth=0;
+	char quote=0;
+	size_t i=0;
+	for(;i<names.size();++i){
+		char c=names[i];
+		if(quote){
+			if(c=='\\')
+				++i;
+			else if(c==quote)
+				quote=0;
+		} else if(c=='"'||c=='\'')
+			quote=c;
+		else if(c=='('||c=='['||c=='{')
+			++depth;
+		else if(c==')'||c==']'||c=='}')
+			--depth;
+		else if(c=='<'&&i&&isalnum(static_cast<unsigned char>(names[i-1]))){
+			// 跳过 pair<int,int>{...} 这类带模板参数的构造表达式。
+			size_t j=names.find_first_of(">",i+1);
+			if(j!=string_view::npos&&j+1<names.size()&&(names[j+1]=='{'||names[j+1]=='(')) i=j;
+		} else if(c==','&&!depth)
+			break;
+	}
+	auto name=names.substr(0,i);
+	names.remove_prefix(min(i+1,names.size()));
+	while(!names.empty()&&names.front()==' ') names.remove_prefix(1);
+	return name;
+}
+
+template<class Label,class... Ts>
+void log(int line,const Label &label,string_view names,const Ts &...xs){
+	ostringstream out;
+	out<<"(line "<<line<<"): ";
+	if constexpr(!is_same_v<Label,nullptr_t>){
+		out<<'<';
+		label(out);
+		out<<"> ";
+	}
+	size_t i=0;
+	((out<<(i++?", ":"")<<next_name(names)<<'=',value(out,xs)),...);
+	cerr<<out.str()<<'\n';
+}
+#endif
+} // 命名空间 preview
+
+// DEBUG 控制 cerr、debug 和 debugl。LOCAL 单独控制文件重定向。两者都可使用 dbg。
 #ifdef DEBUG
-#define DEBUG_1(x) #x "=" << (x)
-#define DEBUG_2(x, y) DEBUG_1(x) << ", " << DEBUG_1(y)
-#define DEBUG_3(x, y, z) DEBUG_2(x, y) << ", " << DEBUG_1(z)
-#define DEBUG_4(x, y, z, w) DEBUG_3(x, y, z) << ", " << DEBUG_1(w)
-#define DEBUG_5(x, y, z, w, a) DEBUG_4(x, y, z, w) << ", " << DEBUG_1(a)
-#define DEBUG_6(x, y, z, w, a, b) DEBUG_5(x, y, z, w, a) << ", " << DEBUG_1(b)
-#define DEBUG_7(x, y, z, w, a, b, c) DEBUG_6(x, y, z, w, a, b) << ", " << DEBUG_1(c)
-#define DEBUG_8(x, y, z, w, a, b, c, d) DEBUG_7(x, y, z, w, a, b, c) << ", " << DEBUG_1(d)
-#define DEBUG_9(x, y, z, w, a, b, c, d, e) DEBUG_8(x, y, z, w, a, b, c, d) << ", " << DEBUG_1(e)
-#define DEBUG_10(x, y, z, w, a, b, c, d, e, f) DEBUG_9(x, y, z, w, a, b, c, d, e) << ", " << DEBUG_1(f)
-#define GET_MACRO(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10, NAME, ...) NAME
-#define debug(...)                                                                                           \
-    do {                                                                                                     \
-        cerr << "(line " << __LINE__ << "): ";                                                               \
-        cerr << GET_MACRO(__VA_ARGS__, DEBUG_10, DEBUG_9, DEBUG_8, DEBUG_7, DEBUG_6, DEBUG_5, DEBUG_4,       \
-                          DEBUG_3, DEBUG_2, DEBUG_1)(__VA_ARGS__);                                           \
-        cerr << endl;                                                                                        \
-    } while (0)
-#define debugl(s, ...)                                                                                       \
-    do {                                                                                                     \
-        cerr << "(line " << __LINE__ << "): <" << s << "> ";                                                 \
-        cerr << GET_MACRO(__VA_ARGS__, DEBUG_10, DEBUG_9, DEBUG_8, DEBUG_7, DEBUG_6, DEBUG_5, DEBUG_4,       \
-                          DEBUG_3, DEBUG_2, DEBUG_1)(__VA_ARGS__);                                           \
-        cerr << endl;                                                                                        \
-    } while (0)
+#define debug(...) ::preview::log(__LINE__, nullptr, #__VA_ARGS__, ##__VA_ARGS__)
+#define debugl(s, ...) ::preview::log(__LINE__, [&](auto &label_out_) { label_out_ << s; }, #__VA_ARGS__, ##__VA_ARGS__)
 #else
+#define cerr for(;false;) cerr
 #define debug(...) ((void)0)
 #define debugl(...) ((void)0)
 #endif
-// Generic monotone binary search on a closed integral interval. Empty result if no match.
-// first_true(l,r,p) assumes false...true; last_true assumes true...false.
-template <class Int, class Pred>
-optional<Int> first_true(Int l, Int r, Pred&& pred) {
-    static_assert(is_integral_v<Int> && sizeof(Int) <= 8);
-    if (l > r || !pred(r)) return nullopt;
-    while (l < r) {
-        Int mid = l + ((__int128)r - l) / 2;
-        if (pred(mid))
-            r = mid;
-        else
-            l = mid + 1;
-    }
-    return l;
-}
-
-template <class Int, class Pred>
-optional<Int> last_true(Int l, Int r, Pred&& pred) {
-    static_assert(is_integral_v<Int> && sizeof(Int) <= 8);
-    if (l > r || !pred(l)) return nullopt;
-    while (l < r) {
-        Int mid = r - ((__int128)r - l) / 2;
-        if (pred(mid))
-            l = mid;
-        else
-            r = mid - 1;
-    }
-    return l;
-}
-
-// first_bit / last_bit require nonzero arguments.
-inline int last_bit(ull x) {
-    assert(x);
-    return 63 - __builtin_clzll(x);
-}
-
-inline int first_bit(ull x) {
-    assert(x);
-    return __builtin_ctzll(x);
-}
-
-inline int popc(ull x) {
-    return __builtin_popcountll(x);
-}
-
-template <typename A, typename B>
-inline bool chkmax(A& x, const B& y) {
-    if (x < y) {
-        x = y;
-        return true;
-    }
-    return false;
-}
-
-template <typename A, typename B>
-inline bool chkmin(A& x, const B& y) {
-    if (x > y) {
-        x = y;
-        return true;
-    }
-    return false;
-}
-
-//////////////////////////////////////////////////////////////////
-int main() {
-#ifdef LOCAL
-    if (!freopen("Otomachi_Una.in", "r", stdin)) return 1;
-    if (!freopen("Otomachi_Una.out", "w", stdout)) return 1;
+#if defined(DEBUG) || defined(LOCAL)
+#define dbg(...) ::preview::log(__LINE__, nullptr, #__VA_ARGS__, ##__VA_ARGS__)
+#else
+#define dbg(...) ((void)0)
 #endif
-    ios::sync_with_stdio(false);
-    cin.tie(0);
-    cout.tie(0);
-    return 0;
+
+// 在闭区间 [l,r] 二分。无解返回 nullopt。用无符号差处理跨越整个有符号值域的情况。
+template<class Int,class Pred>
+optional<Int> first_true(Int l,Int r,Pred &&pred){
+	static_assert(is_integral_v<Int>&&sizeof(Int)<=8);
+	if(l>r||!pred(r)) return nullopt;
+	while(l<r){
+		Int mid=l+Int((ull(r)-ull(l))/2);
+		if(pred(mid))
+			r=mid;
+		else
+			l=mid+1;
+	}
+	return l;
 }
 
-// end for basic/template.cpp
-/////////////////////////
+template<class Int,class Pred>
+optional<Int> last_true(Int l,Int r,Pred &&pred){
+	static_assert(is_integral_v<Int>&&sizeof(Int)<=8);
+	if(l>r||!pred(l)) return nullopt;
+	while(l<r){
+		Int mid=r-Int((ull(r)-ull(l))/2);
+		if(pred(mid))
+			l=mid;
+		else
+			r=mid-1;
+	}
+	return l;
+}
+
+// first_bit 和 last_bit 的参数必须非零。
+inline int last_bit(ull x){
+	assert(x);
+	return 63-__builtin_clzll(x);
+}
+
+inline int first_bit(ull x){
+	assert(x);
+	return __builtin_ctzll(x);
+}
+
+inline int popc(ull x){return __builtin_popcountll(x);}
+
+template<typename A,typename B>
+inline bool chkmax(A &x,const B &y){
+	if(x<y){
+		x=y;
+		return true;
+	}
+	return false;
+}
+
+template<typename A,typename B>
+inline bool chkmin(A &x,const B &y){
+	if(x>y){
+		x=y;
+		return true;
+	}
+	return false;
+}
+
+int main(){
+#ifdef LOCAL
+	assert(freopen("Otomachi_Una.in","r",stdin));
+	assert(freopen("Otomachi_Una.out","w",stdout));
+#endif
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	cout.tie(0);
+
+	return 0;
+}
