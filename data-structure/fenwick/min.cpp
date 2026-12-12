@@ -3,35 +3,81 @@
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/data-structure/fenwick/min.cpp
 //
-// usage: Min_BIT t; t.setRange(l,r); // setN(n) = setRange(1,n)
-//   upd(i,v) is chmin, not assignment; ask(r) queries [vl,r].
-//
 ////////////////////////////////////////////////////////////////
-struct Min_BIT{
+template <typename type = ll>
+struct Min_BIT {
 private:
-int vl=1,vr=0,n=0;vector<ll> a;
-public:
-void set(){vl=1;vr=n=0;a.clear();}
-void setRange(int l,int r){
-	ll m=(ll)r-l+1;assert(0<=m&&m<INT_MAX-1);
-	vl=l;
-	vr=r;
-	n=m;
-	a.assign(n+2,LLONG_MAX);
-}
-void setN(int n){setRange(1,n);}
-// chmin at i, not assignment. Initial / empty-prefix value is LLONG_MAX.
-void upd(ll x,ll v){
-	assert(vl<=x&&x<=vr);
-	for(ll i=x-vl+1;i<=n;i+=i&-i)a[i]=min(a[i],v);
-}
-// Query [vl,r]; there is no inverse for subtracting interval answers.
-ll ask(ll x)const{
-	assert((ll)vl-1<=x&&x<=vr);ll ans=LLONG_MAX;
-	for(int i=x-vl+1;i;i-=i&-i)ans=min(ans,a[i]);
-	return ans;
-}
+    int first = 1, last = 0, n = 0;
+    vector<type> a;
+    type e = type();
 
+    static type empty() {
+        static_assert(numeric_limits<type>::is_specialized, "Pass the empty value to setN/setRange.");
+        if constexpr (numeric_limits<type>::has_infinity)
+            return numeric_limits<type>::infinity();
+        else
+            return numeric_limits<type>::max();
+    }
+
+public:
+    Min_BIT() {
+        if constexpr (numeric_limits<type>::is_specialized) e = empty();
+    }
+
+    void set() {
+        first = 1;
+        last = n = 0;
+        a.clear();
+    }
+
+    void setRange(int l, int r, const type& v = empty()) {
+        ll m = (ll)r - l + 1;
+        assert(0 <= m && m < INT_MAX - 1);
+        first = l;
+        last = r;
+        n = m;
+        e = v;
+        a.assign(n + 2, e);
+    }
+
+    void setN(int n, const type& v = empty()) { setRange(1, n, v); }
+
+    // Build a[i] = leaf(i) for l..r, without n separate updates.
+    template <class Leaf>
+    void setRange(int l, int r, const type& v, Leaf&& leaf) {
+        setRange(l, r, v);
+        for (int i = 1; i <= n; ++i) {
+            type x = leaf(int((ll)first + i - 1));
+            if (x < a[i]) a[i] = move(x);
+            ll parent = (ll)i + (i & -i);
+            if (parent <= n && a[i] < a[parent]) a[parent] = a[i];
+        }
+    }
+
+    template <class Leaf>
+    void setN(int n, const type& v, Leaf&& leaf) {
+        setRange(1, n, v, std::forward<Leaf>(leaf));
+    }
+
+    // chmin at i, not assignment; e must be no better than any value.
+    void upd(ll x, const type& v) {
+        assert(first <= x && x <= last);
+        for (ll i = x - first + 1; i <= n; i += i & -i) {
+            if (!(v < a[i])) break;
+            a[i] = v;
+        }
+    }
+
+    // Query [first,r]; there is no inverse for subtracting interval answers.
+    type ask(ll x) const {
+        assert((ll)first - 1 <= x && x <= last);
+        type ans = e;
+        for (int i = x - first + 1; i; i -= i & -i)
+            if (a[i] < ans) ans = a[i];
+        return ans;
+    }
 };
+
 // end for data-structure/fenwick/min.cpp
 /////////////////////////
+// !!!!! Pass a valid empty value for pair/custom types. !!!!

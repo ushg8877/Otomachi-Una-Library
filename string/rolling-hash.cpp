@@ -3,75 +3,95 @@
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/string/rolling-hash.cpp
 //
-// usage: init_hash(); auto H = Hash_of(" abc"); Hash sub = H[r]-H[l-1];
-//   sub.v() for compare; random bases each run
-//
 ////////////////////////////////////////////////////////////////
-mt19937 rnd(time(0));
-const int MOD1 = 998244353;
-const int MOD2 = 1e9 + 7;
-const int B1 = 256 + rnd() % (MOD1-257);
-const int B2 = 256 + rnd() % (MOD2-257);
+const ll HM = (1LL << 61) - 1;
+const ll HB = []() {
+    mt19937_64 rnd(chrono::steady_clock::now().time_since_epoch().count());
+    return uniform_int_distribution<ll>(256, HM - 2)(rnd);
+}();
+vector<ll> hash_pw{1};
 
-vector<ll> pw1{1}, pw2{1};
-// Choose random bases; hashes may collide.
-void init_hash(int n=0);
+inline ll hash_fix(ll x) {
+    return x >= HM ? x - HM : x;
+}
+
+// (a*b+c) mod (2^61-1), for 0<=a,b,c<HM.
+inline ll hash_mul(ll a, ll b, ll c = 0) {
+    __uint128_t x = (__uint128_t)a * b + c;
+    return hash_fix((ll)(x >> 61) + (ll)(x & HM));
+}
+
+void init_hash(int n = 0) {
+    assert(n >= 0);
+    if ((size_t)n >= hash_pw.capacity()) hash_pw.reserve(max((size_t)n + 1, 2 * hash_pw.size()));
+    while (hash_pw.size() <= (size_t)n)
+        hash_pw.push_back(hash_mul(hash_pw.back(), HB));
+}
 
 struct Hash {
-	int l=0;
-	ll h1=0,h2=0;
-	ll v() const { return h1 << 30 | h2; }
+    int l = 0;
+    ll h = 0;
+
+    ll v() const { return h; }
+
+    friend bool operator==(const Hash& a, const Hash& b) { return a.l == b.l && a.h == b.h; }
+
+    friend bool operator!=(const Hash& a, const Hash& b) { return !(a == b); }
 };
 
-inline Hash operator+(const Hash &x, const Hash &y) {
-	// append y to end of x
-	assert(x.l>=0&&y.l>=0&&x.l<=INT_MAX-y.l);init_hash(y.l);
-	return {x.l + y.l,
-			(x.h1 * pw1[y.l] + y.h1) % MOD1,
-			(x.h2 * pw2[y.l] + y.h2) % MOD2};
+inline Hash operator+(const Hash& x, const Hash& y) {
+    assert(x.l >= 0 && y.l >= 0 && x.l <= INT_MAX - y.l);
+    init_hash(y.l);
+    return {x.l + y.l, hash_mul(x.h, hash_pw[y.l], y.h)};
 }
 
-inline Hash operator-(const Hash &x, const Hash &y) {
-	// y is prefix of x, delete y from x
-	assert(0<=y.l&&y.l<=x.l);init_hash(x.l-y.l);
-	return {x.l - y.l,
-			(x.h1 - y.h1 * pw1[x.l - y.l] % MOD1 + MOD1) % MOD1,
-			(x.h2 - y.h2 * pw2[x.l - y.l] % MOD2 + MOD2) % MOD2};
+// Remove prefix y from x.
+inline Hash operator-(const Hash& x, const Hash& y) {
+    assert(0 <= y.l && y.l <= x.l);
+    int n = x.l - y.l;
+    init_hash(n);
+    return {n, hash_fix(x.h + HM - hash_mul(y.h, hash_pw[n]))};
 }
 
-template<typename T>
-inline Hash operator+(const Hash &h, const T &x) {
-	// append x to end of h
-	assert(0<=h.l&&h.l<INT_MAX);
-	return {h.l + 1,
-			(h.h1 * B1 + x) % MOD1,
-			(h.h2 * B2 + x) % MOD2};
+template <typename T>
+inline Hash operator+(const Hash& h, const T& x) {
+    assert(0 <= h.l && h.l < INT_MAX);
+    ll v = x % HM;
+    if (v < 0) v += HM;
+    return {h.l + 1, hash_mul(h.h, HB, v)};
 }
 
-template<typename T>
-inline void operator+=(Hash &h, const T &x) {
-	// append x to end of h
-	h = h + x;
+template <typename T>
+inline void operator+=(Hash& h, const T& x) {
+    h = h + x;
 }
 
-void init_hash(int n) {
-	assert(0<=n&&n<INT_MAX);
-	int m=pw1.size();if(n<m)return;
-	n=max(n,(int)min(2ll*m,(ll)INT_MAX-1));
-	pw1.resize(n+1);pw2.resize(n+1);
-	for(int i=m;i<=n;i++){
-		pw1[i]=pw1[i-1]*B1%MOD1;pw2[i]=pw2[i-1]*B2%MOD2;
-	}
+// Prefix hashes of a 1-based string, with a leading space.
+vector<Hash> Hash_of(const string& s) {
+    assert(!s.empty() && s[0] == ' ' && s.size() <= INT_MAX);
+    int n = (int)s.size() - 1;
+    init_hash(n);
+    vector<Hash> a(n + 1);
+    for (int i = 1; i <= n; i++)
+        a[i] = a[i - 1] + (unsigned char)s[i];
+    return a;
 }
 
-vector<Hash> Hash_of(const string &s) {
-	int n = (int)s.length() - 1;
-	assert(!s.empty()&&s[0]==' '&&s.size()<=INT_MAX);init_hash(n);
-	vector<Hash> a(n+1);
-	for (int i = 1; i <= n; ++i)
-		a[i] = a[i-1] + (unsigned char)s[i];
-	return a;
-}
+// 普通 0-based 字符串，用 h.get(l,r) 查询闭区间。空段返回单位元。
+struct RollingHash {
+    vector<Hash> prefix;
+
+    explicit RollingHash(string_view text) : prefix(text.size() + 1) {
+        init_hash(int(text.size()));
+        for (size_t i = 0; i < text.size(); ++i)
+            prefix[i + 1] = prefix[i] + (unsigned char)text[i];
+    }
+
+    Hash get(int l, int r) const {
+        assert(l >= 0 && r >= l - 1 && r < int(prefix.size()) - 1);
+        return prefix[r + 1] - prefix[l];
+    }
+};
+
 // end for string/rolling-hash.cpp
 /////////////////////////
-// !!!!! Call init_hash() first. !!!!

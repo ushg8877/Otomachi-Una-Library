@@ -3,191 +3,117 @@
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/tree/centroid-decomposition.cpp
 //
-// usage: Tree tr; tr.setN(n); tr.add_edge(u,v); tr.HLD_build(); tr.DC_build();
-//   fill logic inside DC();
-//
 ////////////////////////////////////////////////////////////////
-struct Tree{
-////////////////////////////////// basic tree variable
-int n=0,rt=1,tot=0;
-vector<vector<int>> edg,st;
-vector<int> in,out,siz,ff,dep,dfn,hson,top,ed,msiz,csiz;
-vector<char> vis;int tsiz=0,cen=0;
-////////////////////////////////// self variable
-void setN(int _n){
-	assert(1<=_n&&_n<INT_MAX-1);
-	n=_n;
-	tot=0;
-	rt=1;
-	edg.assign(n+1,{});st.resize(__lg(n)+1);
-	for(int i=0;i<(int)st.size();i++)st[i].assign(n-(1<<i)+2,0);
-	in.assign(n+1,0);
-	out.assign(n+1,0);
-	siz.assign(n+1,0);
-	ff.assign(n+1,0);
-	dep.assign(n+1,0);
-	dfn.assign(n+1,0);
-	hson.assign(n+1,0);
-	top.assign(n+1,0);
-	ed.assign(n+1,0);
-	msiz.assign(n+1,0);
-	csiz.assign(n+1,0);
-	vis.assign(n+1,0);tsiz=cen=0;
-}
-void add_edge(int u,int v){
-	assert(1<=min(u,v)&&max(u,v)<=n&&u!=v);
-	edg[u].push_back(v);
-	edg[v].push_back(u);
-}
-void HLD(int u,int fa){
-	vector<int> q{u};
-	assert(!siz[u]);
-	siz[u]=1;
-	ff[u]=fa;
-	for(int i=0;i<(int)q.size();i++){
-		int x=q[i];
-		for(int v:edg[x])if(v!=ff[x]){
-			assert(!siz[v]);
-			siz[v]=1;
-			ff[v]=x;
-			dep[v]=dep[x]+1;
-			q.push_back(v);
-		}
-	}
-	for(int i=(int)q.size()-1;i>0;i--){
-		int x=q[i],p=ff[x];siz[p]+=siz[x];
-		if(siz[x]>siz[hson[p]])hson[p]=x;
-	}
-} 
-void HLD1(int u,int fa){
-	int start=tot;
-	vector<int> q{u};
-	ff[u]=fa;
-	while(!q.empty()){
-		int x=q.back();
-		q.pop_back();
-		in[x]=++tot;
-		dfn[tot]=x;
-		st[0][tot]=ff[x];
-		for(int i=(int)edg[x].size()-1;i>=0;i--){
-			int v=edg[x][i];if(v==ff[x]||v==hson[x])continue;
-			top[v]=v;q.push_back(v);
-		}
-		if(hson[x]){top[hson[x]]=top[x];q.push_back(hson[x]);}
-		out[x]=in[x]+siz[x]-1;
-	}
-	for(int i=tot;i>start;i--){int x=dfn[i];ed[x]=hson[x]?ed[hson[x]]:x;}
-}
-inline int higher(int x,int y){return dep[x]<dep[y]?x:y;}
-void HLD_build(){
-	// build all basic information in O(nlogn) (without lca O(n))
-	assert(1<=rt&&rt<=n);tot=0;
-	fill(hson.begin(),hson.end(),0);fill(siz.begin(),siz.end(),0);
-	dep[rt]=1;
-	top[rt]=rt;
-	HLD(rt,0);
-	HLD1(rt,0);
-	assert(tot==n);
-	for(int i=1;i<(int)st.size();i++) for(int j=1;j<=n-(1<<i)+1;j++)
-		st[i][j]=higher(st[i-1][j],st[i-1][j+(1<<(i-1))]);
-}
-inline int lca(int x,int y){
-	// find lca ancestor in O(1)
-	assert(1<=min(x,y)&&max(x,y)<=n);
-	if(x==y) return x;
-	x=in[x],y=in[y];
-	if(x>y) swap(x,y);
-	x++;int k=__lg(y-x+1);
-	return higher(st[k][x],st[k][y-(1<<k)+1]);
-}
-inline int dist(int u,int v){
-	return dep[u]+dep[v]-2*dep[lca(u,v)];
-}
-inline int kth_anc(int u,int k){
-	// find k-th ancestor in O(logn)
-	assert(1<=u&&u<=n&&0<=k&&k<dep[u]);
-	while(1){
-		if(dep[u]-dep[top[u]]>=k) return dfn[in[u]-k];
-		k-=dep[u]-dep[top[u]]+1;
-		u=ff[top[u]];
-		if(!u) return rt;
-	}
-}
-void get_size(int u,int fa){
-	vector<array<int,2>> q{{u,fa}};
-	for(int i=0;i<(int)q.size();i++){
-		auto [x,p]=q[i];
-		csiz[x]=1;
-		msiz[x]=0;
-		for(int v:edg[x])if(v!=p&&!vis[v])q.push_back({v,x});
-	}
-	for(int i=(int)q.size()-1;i>=0;i--){
-		auto [x,p]=q[i];msiz[x]=max(msiz[x],tsiz-csiz[x]);
-		if(msiz[x]<msiz[cen])cen=x;
-		if(i){csiz[p]+=csiz[x];msiz[p]=max(msiz[p],csiz[x]);}
-	}
-}
-void get(int u,int fa){
-	vector<array<int,2>> q{{u,fa}};
-	for(int i=0;i<(int)q.size();i++){
-		auto [x,p]=q[i];
-		// collect information at x here
-		for(int v:edg[x])if(v!=p&&!vis[v])q.push_back({v,x});
-	}
-}
-// Fill this function with the problem-specific logic.
-void DC(int u){
-	vis[u]=true;
-	for(int v:edg[u]) if(!vis[v]){
-		// get some info?
-		get(v,0);
-	}
-	// solve whole
-	for(int v:edg[u]) if(!vis[v]){
-		tsiz=csiz[v];cen=0;
-		get_size(v,0);
-		get_size(cen,0);
-		DC(cen);
-	}
-	// cerr<<"finish"<<endl;
-}
-void DC_build(){
-	assert(1<=rt&&rt<=n);fill(vis.begin(),vis.end(),0);
-	tsiz=n;
-	msiz[cen=0]=1e9;
-	get_size(rt,0);
-	get_size(cen,0);
-	DC(cen);
-}
-void output(){
-	cerr<<"***********************************\n";
-	cerr<<"structure:"<<endl;
-	cerr<<"root = "<<rt<<endl;
-	for(int i=1;i<=n;i++) for(int j:edg[i]) if(i<j)
-		cerr<<i<<' '<<j<<'\n';
-	cerr<<"***********************************\n";
-	cerr<<"dfn-order: ";
-	for(int i=1;i<=n;i++) cerr<<dfn[i]<<" \n"[i==n];
-	cerr<<"top: ";
-	for(int i=1;i<=n;i++) cerr<<top[i]<<" \n"[i==n];
-}
-//////////////////////////////////////////////////////
-// modify from here
-void solve(){
-	// do not forget setN
-	// use add_edge(u,v) to add a edge
-	// do not forget HLD_build()
-	int N;
-	cin>>N;
-	setN(N);
-	for(int i=1,f;i<=n;i++){
-		cin>>f;
-		if(f) add_edge(i,f);
-		else rt=i;
-	}
-	HLD_build();
-	DC_build();
-}
+// Centroid c; c.setN(n); ...; c.DC_build([&](int center){...});
+struct Centroid : HLD {
+    int crt = 0, cen = 0, tsiz = 0;
+    // cfa/cdep: centroid-tree parent/depth, with root crt at depth 0.
+    // After DC_build, csiz[u] is its component size; order is a preorder.
+    vector<int> cfa, cdep, csiz, msiz, par, order, q;
+    vector<char> vis;
+
+    void setN(int _n) {
+        HLD::setN(_n);
+        crt = cen = tsiz = 0;
+        cfa.assign(n + 1, 0);
+        cdep.assign(n + 1, 0);
+        csiz.assign(n + 1, 0);
+        msiz.assign(n + 1, 0);
+        par.assign(n + 1, 0);
+        vis.assign(n + 1, 0);
+        order.clear();
+        q.clear();
+        order.reserve(n);
+        q.reserve(n);
+    }
+
+    // Optional: needed only when using lca/dist/kth_anc or DFS intervals.
+    void HLD_build(bool fast_lca = true) { HLD::build(0, fast_lca); }
+
+    // Internal: find the centroid of the component containing u.
+    int find_centroid(int u) {
+        q.clear();
+        q.push_back(u);
+        par[u] = 0;
+        msiz[u] = -1;
+        for (int i = 0; i < (int)q.size(); i++) {
+            int x = q[i];
+            csiz[x] = 1;
+            for (int v : edg[x])
+                if (v != par[x] && !vis[v]) {
+                    assert(msiz[v] != -1);
+                    msiz[v] = -1;
+                    par[v] = x;
+                    q.push_back(v);
+                }
+        }
+        tsiz = q.size();
+        cen = 0;
+        msiz[0] = tsiz;
+        for (int i = tsiz - 1; i >= 0; i--) {
+            int x = q[i], p = par[x];
+            msiz[x] = max(msiz[x], tsiz - csiz[x]);
+            if (msiz[x] < msiz[cen]) cen = x;
+            if (p) {
+                csiz[p] += csiz[x];
+                msiz[p] = max(msiz[p], csiz[x]);
+            }
+        }
+        // At the callback, csiz[v] is the branch size for each live neighbor v.
+        if (par[cen]) csiz[par[cen]] = tsiz - csiz[cen];
+        csiz[cen] = tsiz;
+        return cen;
+    }
+
+    // Enumerate a live branch; f(x,p,d), with d the edge distance from u.
+    // During DC, use get(v,centroid,f); then d+1 is distance to the centroid.
+    template <typename F>
+    void get(int u, int fa, F&& f) const {
+        assert(1 <= u && u <= n && !vis[u]);
+        vector<array<int, 3>> a{{u, fa, 0}};
+        for (int i = 0; i < (int)a.size(); i++) {
+            auto [x, p, d] = a[i];
+            f(x, p, d);
+            for (int v : edg[x])
+                if (v != p && !vis[v]) a.push_back({v, x, d + 1});
+        }
+    }
+
+    // O(n log n) plus callback work. No HLD preprocessing is required.
+    // f(u) runs before the child components; vis[u]=1, live branches have vis=0.
+    template <typename F>
+    void DC_build(F&& f) {
+        assert(1 <= rt && rt <= n && m == n - 1);
+        fill(vis.begin(), vis.end(), 0);
+        fill(msiz.begin(), msiz.end(), 0);
+        order.clear();
+        crt = 0;
+        vector<array<int, 2>> a{{rt, 0}};
+        while (!a.empty()) {
+            auto [x, p] = a.back();
+            a.pop_back();
+            int u = find_centroid(x);
+            if (!p) {
+                assert(tsiz == n);
+                crt = u;
+            }
+            cfa[u] = p;
+            cdep[u] = p ? cdep[p] + 1 : 0;
+            vis[u] = 1;
+            order.push_back(u);
+            f(u);
+            for (int v : edg[u])
+                if (!vis[v]) a.push_back({v, u});
+        }
+        assert((int)order.size() == n);
+    }
+
+    // Build only the centroid tree; problem logic belongs in the callback.
+    void DC_build() {
+        DC_build([](int) {});
+    }
 };
+
 // end for tree/centroid-decomposition.cpp
 /////////////////////////
+// !!!!! Paste tree/heavy-light-decomposition.cpp first. !!!!

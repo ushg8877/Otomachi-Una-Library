@@ -3,26 +3,42 @@
 // https://github.com/ushg8877/Otomachi-Una-Library
 // blob/main/number-theory/floor-sum.cpp
 //
-// usage: floor_sum(l,r,a,b,c); // sum floor((a*i+b)/c), l<=i<=r
-//   0<=l,r,a,b; c>0; return __int128, answer must fit
-//
 ////////////////////////////////////////////////////////////////
-// Sum floor((a*i+b)/c) over [l,r]; l,r,a,b>=0, c>0.
-// The result must fit __int128; basic/fast-io.cpp can print it.
-__int128 floor_sum(ll l,ll r,ll a,ll b,ll c){
-	assert(l>=0&&r>=0&&a>=0&&b>=0&&c>0);
-	if(l>r)return 0;
-	__int128 n=(__int128)r-l+1,A=a,B=(__int128)a*l+b,C=c,ans=0;
-	while(1){
-		ans+=n*(n-1)/2*(A/C)+n*(B/C);
-		A%=C;B%=C;
-		__int128 y=A*n+B;
-		if(y<C)break;
-		n=y/C;
-		B=y%C;
-		swap(A,C);
-	}
-	return ans;
+// 欧几里得递降。a 和 b 可为负数，使用向下取整；结果及分解后的中间和须能用 __int128 表示。
+// floor_sum(n,m,a,b) 计算 i=0..n-1；floor_sum(l,r,a,b,m) 计算非负下标闭区间。
+namespace floor_sum_detail {
+using Wide = __int128;
+
+inline Wide sum(Wide n, ll m, Wide a, Wide b) {
+    assert(n >= 0 && m > 0);
+    if (n == 0) return 0;
+    Wide ans = 0;
+    for (;;) {
+        // 抽出整倍数，使 0<=a,b<m；负数不能直接用 C++ 的截断商。
+        Wide qa = a / m - (a % m < 0), qb = b / m - (b % m < 0);
+        ans += n * (n - 1) / 2 * qa + n * qb;
+        a -= qa * m;
+        b -= qb * m;
+        Wide end = n * a + b;
+        if (end < m) return ans;
+        n = end / m;
+        b = end % m;
+        ll next_mod = ll(a);
+        a = m;
+        m = next_mod;
+    }
 }
+} // namespace floor_sum_detail
+
+__int128 floor_sum(ll n, ll m, ll a, ll b) {
+    return floor_sum_detail::sum(n, m, a, b);
+}
+
+__int128 floor_sum(ll l, ll r, ll a, ll b, ll m) {
+    assert(l >= 0 && m > 0);
+    if (l > r) return 0;
+    return floor_sum_detail::sum((__int128)r - l + 1, m, a, (__int128)a * l + b);
+}
+
 // end for number-theory/floor-sum.cpp
 /////////////////////////

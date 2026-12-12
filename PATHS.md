@@ -62,7 +62,7 @@
 - `polynomial/MTT.cpp` → [polynomial/mtt.cpp](polynomial/mtt.cpp)
 - `polynomial/poly-fast.cpp` → [polynomial/ntt-fast.cpp](polynomial/ntt-fast.cpp)
 - `polynomial/poly-new.cpp` → [polynomial/ntt.cpp](polynomial/ntt.cpp)
-- `polynomial/poly-old.cpp` → [polynomial/ntt-int64.cpp](polynomial/ntt-int64.cpp)
+- `polynomial/poly-old.cpp`、`polynomial/ntt-int64.cpp` → [polynomial/int64.cpp](polynomial/int64.cpp)
 - `string/sa.cpp` → [string/suffix-array.cpp](string/suffix-array.cpp)
 - `string/sam.cpp` → [string/suffix-automaton.cpp](string/suffix-automaton.cpp)
 - `string/gsam.cpp` → [string/generalized-suffix-automaton.cpp](string/generalized-suffix-automaton.cpp)
@@ -76,6 +76,10 @@
 - `trees/HLD.cpp` → [tree/heavy-light-decomposition.cpp](tree/heavy-light-decomposition.cpp)
 - `trees/DC.cpp` → [tree/centroid-decomposition.cpp](tree/centroid-decomposition.cpp)
 - `trees/cartesian.cpp` → [tree/cartesian-tree.cpp](tree/cartesian-tree.cpp)
-- `geometry/geometry-main.cpp` → [geometry/geometry-2d.cpp](geometry/geometry-2d.cpp)
+- `geometry/geometry-main.cpp`、`geometry/geometry-2d.cpp` → [geometry/](geometry/)（已拆为 Point、基本判定、凸包、凸包最值、三角形中心、直线、半平面交）
 
 - `polynomial/integer.cpp` → [polynomial/int64.cpp](polynomial/int64.cpp)（ull 自然溢出）
+
+多项式原有完整功能迁至 `polynomial/*-full.cpp`；原 `ntt.cpp`、`mtt.cpp` 及 fast 版本现在为基础版。
+
+- `gen/{random,sequence,tree,graph,geometry}.cpp` → [gen/gen.cpp](gen/gen.cpp)（可直接运行），原 [gen/gen.h](gen/gen.h) 保留为包含入口

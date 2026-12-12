@@ -1,4 +1,5 @@
 # Build products and local scratch files
+/*-recovery-codes.txt
 *.exe
 *.bin
 *.o
