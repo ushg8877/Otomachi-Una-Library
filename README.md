@@ -1,6 +1,22 @@
 # Otomachi Una Library
 
-Otomachi Una 的 XCPC 算法模板库。使用 GNU C++17 或更新标准。
+Otomachi Una 的 XCPC 算法模板库。面向 Linux x86-64，使用 GNU C++17 或 GNU C++20。
+
+## Linux 与 Sublime Text
+
+直接复制 [template.cpp](basic/template.cpp) 到解题文件即可。用 Sublime Text 4 时还可以从仓库根目录运行下面的命令，生成含全部片段和 [Linux 构建配置](tools/sublime/Otomachi%20Linux.sublime-build) 的安装包。
+
+```bash
+python3 tools/build-sublime.py
+```
+
+把 `Otomachi.sublime-package` 放进 Sublime Text 的 `Installed Packages`。普通 Linux 安装通常在 `$HOME/.config/sublime-text/Installed Packages/`。也可以用菜单 `Preferences → Browse Packages…` 打开 `Packages`，返回上一级即可找到 `Installed Packages`。更新时只替换这个包。若以前手写过同名触发词的片段，请确认选中的是新包。
+
+1. 保存一个 `.cpp` 文件，确认语法为 C++。在空文件输入 `una` 后按 Tab，光标会停在 `main` 里。
+2. 在 `main` 前面的空行输入 `una_graph_paths_dijkstra` 或 `una_data_structure_hash_map` 后按 Tab。触发词通常是 `una_` 加去掉扩展名的路径，将目录分隔符和连字符换成下划线。输入前缀即可从候选中选择。
+3. 按 Ctrl+Shift+B 选 `Otomachi Linux`，之后 Ctrl+B 沿用这套配置。默认用 `g++ -std=gnu++17 -O2` 编译当前解题文件，输出 `文件名.cpp.bin`。也有编译并运行、调试并运行、GNU++20 三个选项。调试打开 `DEBUG`，保留标准输入输出。`LOCAL` 专用于本地文件重定向。
+
+若把源码写进自定义片段，Sublime 会解释反斜杠和光标标记。包生成器会统一保护这些字符和 XML 特殊字符。独立算法只需插入底稿，编译时选择完整的解题文件。`python3 tools/check-linux.py` 可以逐份检查、测试整库混贴和调试输出。
 
 ## 选模板
 
@@ -57,11 +73,11 @@ auto sub=a.lis(); // sub.indices 为 {2,3}
 
 ## 可选的拼接工具
 
-[assemble.py](tools/assemble.py) 可以自动去重和裁掉未选算法的声明。`--keep-interfaces` 保留接口，`--fragment` 只输出片段，`--after` 跳过已经贴过的部分。维护公共代码时，在原文件的同名宏段中修改，运行 `python tools/assemble.py --sync` 更新副本，`--check` 检查一致性。
+[assemble.py](tools/assemble.py) 可以自动去重和裁掉未选算法的声明。`--keep-interfaces` 保留接口，`--fragment` 只输出片段，`--after` 跳过已经贴过的部分。维护公共代码时，在原文件的同名宏段中修改，运行 `python3 tools/assemble.py --sync` 更新副本，`--check` 检查一致性。
 
-```powershell
-python tools/assemble.py tree/basic.hpp sequence/dp.hpp -o solve.cpp
-g++ -std=gnu++17 -O2 solve.cpp -o solve.exe
+```bash
+python3 tools/assemble.py tree/basic.hpp sequence/dp.hpp -o solve.cpp
+g++ -std=gnu++17 -O2 solve.cpp -o solve
 ```
 
 [gen/gen.cpp](gen/gen.cpp) 和 [generic/examples.cpp](generic/examples.cpp) 自带 `main`，分别独立编译。使用 `basic/fast-io.cpp` 时，用 `input` 和 `output` 完成读写，同一条流只用一套缓冲。
@@ -86,9 +102,9 @@ debugl("堆顶为"<<pq.top(),dq.size());
 
 每个容器最多预览 50 项。`deque` 从前往后看，`queue`、`priority_queue` 和 `stack` 先复制一份，再按弹出顺序打印。原容器不变，复制需要 O(n) 时间和空间。
 
-- 用 `python tools/format.py --check basic/template.cpp` 检查排版。去掉 `--check` 可直接整理指定文件。脚本调用 `clang-format`，再收紧运算符和括号周围的空格。
-- 用 `python tools/check-containers.py --bench` 跑哈希表和分组数组的对拍与计时，省略 `--bench` 只检查正确性。
-- 用 `python tools/benchmark.py --baseline 5cbb60b --repeat 5` 复测。只测图论时加 `--suite graph`。用例和计时范围见[本机测试记录](PERFORMANCE.md)。
+- 用 `python3 tools/format.py --check basic/template.cpp` 检查排版。去掉 `--check` 可直接整理指定文件。脚本调用 `clang-format`，再收紧运算符和括号周围的空格。
+- 用 `python3 tools/check-containers.py --bench` 跑哈希表和分组数组的对拍与计时，省略 `--bench` 只检查正确性。
+- 用 `python3 tools/benchmark.py --baseline 5cbb60b --repeat 5` 复测。只测图论时加 `--suite graph`。用例和计时范围见[本机测试记录](PERFORMANCE.md)。
 
 ## 模板目录
 
@@ -121,11 +137,11 @@ debugl("堆顶为"<<pq.top(),dq.size());
 
 整数、实数、排列和字符串分别用 `rnd(l,r)`、`rnd.real(l,r)`、`gen_perm` 和 `gen_string`。树形可选 `gen_tree`、`gen_chain`、`gen_star`、`gen_caterpillar(n,spine)`。`gen_graph(n,m)` 默认连通，`gen_dag(n,m,true)` 生成弱连通 DAG。
 
-在仓库内直接编译 [gen/gen.cpp](gen/gen.cpp)。需要复制到别处时，执行 `python tools/assemble.py gen/gen.cpp -o gen.cpp` 导出含随机数引擎的独立源文件。改文件末尾的 `generate()` 就能换成题目的输入格式。默认输出一棵随机带权树，首行为点数 `n`，接下来 `n-1` 行各有一条边 `u v w`。
+在仓库内直接编译 [gen/gen.cpp](gen/gen.cpp)。需要复制到别处时，执行 `python3 tools/assemble.py gen/gen.cpp -o gen.cpp` 导出含随机数引擎的独立源文件。改文件末尾的 `generate()` 就能换成题目的输入格式。默认输出一棵随机带权树，首行为点数 `n`，接下来 `n-1` 行各有一条边 `u v w`。
 
-```powershell
-g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
-.\gen.exe 42
+```bash
+g++ -std=gnu++17 -O2 gen/gen.cpp -o generator
+./generator 42
 ```
 
 可省略种子以使用时钟初始化。已有程序可以直接粘贴 [gen/gen.h](gen/gen.h)。
@@ -259,7 +275,7 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 
 ### 多项式
 
-基础版与完整版可混贴。使用带 `-fast` 的版本须确认目标支持对应指令集。Windows 上的 MinGW GCC 14.1 用 `-O2` 编译，`-O0` 下可能出现 AVX 栈对齐错误，调试时可用普通版。
+基础版与完整版可混贴。使用带 `-fast` 的版本须确认 Linux 评测机支持对应的 x86 指令集。Windows 上的 MinGW GCC 14.1 用 `-O2` 编译，`-O0` 下可能出现 AVX 栈对齐错误，调试时可用普通版。
 
 - [polynomial/fwt.cpp](polynomial/fwt.cpp)
 - [polynomial/int64.cpp](polynomial/int64.cpp)

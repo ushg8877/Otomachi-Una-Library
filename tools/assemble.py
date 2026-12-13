@@ -112,17 +112,22 @@ def render(name):
     return prefix + "\n" + "\n".join(parts.values())
 
 
-def sync(check):
+def templates():
+    """枚举可以单独粘贴的源文件，不包含手册快照和测试程序。"""
     folders = "algorithm basic data-structure gen generic geometry graph math number-theory polynomial sequence string tree"
-    changes = {}
     for folder in folders.split():
         for path in sorted((ROOT / folder).rglob("*")):
-            if path.suffix not in (".cpp", ".h", ".hpp"):
-                continue
-            name = path.relative_to(ROOT).as_posix()
-            expected = render(name)
-            if path.read_text(encoding="utf-8") != expected:
-                changes[path] = expected
+            if path.suffix in (".cpp", ".h", ".hpp"):
+                yield path
+
+
+def sync(check):
+    changes = {}
+    for path in templates():
+        name = path.relative_to(ROOT).as_posix()
+        expected = render(name)
+        if path.read_text(encoding="utf-8") != expected:
+            changes[path] = expected
     for path, text in changes.items():
         print(path.relative_to(ROOT).as_posix())
         if not check:

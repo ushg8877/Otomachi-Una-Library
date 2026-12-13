@@ -52,8 +52,7 @@ def compact(source):
             block = False
         continued = line.endswith("\\")
         lines.append(line if skip else tight(line))
-    result = "\n".join(lines) + "\n"
-    return re.sub(r"(?m)^#define cerr[ \t]+\\\n\s*for\(; false;\) cerr$", "#define cerr for(;false;) cerr", result)
+    return "\n".join(lines) + "\n"
 
 
 def format_one(path):

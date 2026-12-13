@@ -220,9 +220,13 @@ constexpr unsigned MO=998244353U;
 constexpr unsigned MO2=2U*MO;
 constexpr int FFT_MAX=23;
 // AVX2 的 Montgomery 乘法与分块形式幂级数算法参考 QedDust413 和 Killer_joke。
+#ifdef __clang__
+#pragma clang attribute push(__attribute__((target("avx2"))), apply_to = function)
+#else
 #pragma GCC push_options
 #pragma GCC target("avx2")
 #pragma GCC optimize("O3", "unroll-loops")
+#endif
 
 namespace PolyFast{
 using i64=int64_t;
@@ -384,7 +388,7 @@ constexpr auto Half=shrk(inv(in(2))),nHalf=M-Half;
 struct vec_v{
 	u32x8 v;
 
-	constexpr vec_v(u32 x):v{padd(x)}{}
+	constexpr vec_v(u32 x):v(padd(x)){}
 
 	constexpr operator u32() const{return v[0];}
 
@@ -890,7 +894,11 @@ void write(mint *f,const u32 *a,int n){
 }
 } // 命名空间 PolyFast
 
+#ifdef __clang__
+#pragma clang attribute pop
+#else
 #pragma GCC pop_options
+#endif
 
 void fft(mint *a,int n){
 	assert(n>0&&!(n&(n-1))&&n<=(1<<FFT_MAX));
@@ -911,9 +919,13 @@ void fft(poly &a){fft(a.data(),a.size());}
 void ifft(poly &a){ifft(a.data(),a.size());}
 
 // AVX-512 不完全 NTT，最后 16 点用局部卷积处理。
+#ifdef __clang__
+#pragma clang attribute push(__attribute__((target("avx512f"))), apply_to = function)
+#else
 #pragma GCC push_options
 #pragma GCC target("avx512f")
 #pragma GCC optimize("O3")
+#endif
 
 namespace PolyFast512{
 using u32=uint32_t;
@@ -1310,18 +1322,18 @@ struct NTT{
 	}
 
 	// 模 x^16-w 的卷积
-	static void conv16(I512 *a,I512 *b,I512 w,I512 fx,const Mont16 &ms){
+	template<size_t... I>
+	static void conv16(I512 *a,I512 *b,I512 w,I512 fx,const Mont16 &ms,index_sequence<I...>){
 		auto aa=ms.shr(ms.shr2(_mm512_load_si512(a))),bb=ms.mul_sm<true>(_mm512_load_si512(b),fx);
 		auto ix=_mm512_set1_epi64(u64(8)<<32),al1=_mm512_set1_epi32(1);
 		auto a1=_mm512_permutexvar_epi32(_mm512_load_si512(id2x),aa),a0=_mm512_shuffle_epi32(a1,_MM_PERM_CDAB);
 		auto a1w=ms.mul_sm<true>(a1,w),a0w=_mm512_shuffle_epi32(a1w,_MM_PERM_CDAB);
 		auto res0=_mm512_setzero_si512(),res1=_mm512_setzero_si512();
 		auto res2=_mm512_setzero_si512(),res3=_mm512_setzero_si512();
-// alignr 的移位量须为立即数，因此此处必须展开循环。
-#pragma GCC unroll 8
-		for(u32 i=0;i<8;++i){
+		// 对齐指令的移位量必须是立即数，在模板实例化时展开八步。
+		auto step=[&](auto k){
+			constexpr int i=decltype(k)::value;
 			auto b0=_mm512_permutexvar_epi32(ix,bb),b1=_mm512_shuffle_epi32(b0,_MM_PERM_CDAB);
-			//i,i+8 i+8,i
 			auto pr1=(i==0)?a1:_mm512_alignr_epi64(a1,a0,8-i);
 			auto pr2=(i==0)?a0:_mm512_alignr_epi64(a0,a1w,8-i);
 			auto pr3=(i==0)?a1w:_mm512_alignr_epi64(a1w,a0w,8-i);
@@ -1330,7 +1342,8 @@ struct NTT{
 			res2=_mm512_add_epi64(res2,_mm512_mul_epu32(b1,pr3));
 			res3=_mm512_add_epi64(res3,_mm512_mul_epu32(b1,pr2));
 			ix=_mm512_add_epi32(ix,al1);
-		}
+		};
+		(step(integral_constant<int,I>{}),...);
 		res0=_mm512_add_epi64(res0,res2),res1=_mm512_add_epi64(res1,res3);
 		res2=_mm512_sub_epi64(res0,ms.M2),res3=_mm512_sub_epi64(res1,ms.M2);
 		res0=_mm512_min_epu64(res0,res2),res1=_mm512_min_epu64(res1,res3);
@@ -1353,7 +1366,7 @@ struct NTT{
 		const auto ms=this->ms;
 		const auto fx=mt.in<true>(mt.in(mt.M-((mt.M-1)>>(__builtin_ctzll(lm)))));
 		for(idt i=0;i<lm;++i){
-			conv16(a+i,b+i,_mm512_set1_epi32(R),_mm512_set1_epi32(fx),ms);
+			conv16(a+i,b+i,_mm512_set1_epi32(R),_mm512_set1_epi32(fx),ms,make_index_sequence<8>{});
 			R=mt.mul(R,RT1[__builtin_ctzll(~i)]);
 		}
 	}
@@ -1381,7 +1394,11 @@ poly mul(const poly &a,const poly &b){
 
 } // 命名空间 PolyFast512
 
+#ifdef __clang__
+#pragma clang attribute pop
+#else
 #pragma GCC pop_options
+#endif
 
 poly operator*(const poly &f,const poly &g){
 	if(f.empty()||g.empty()) return {};

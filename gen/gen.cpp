@@ -594,7 +594,7 @@ inline std::vector<std::pair<ll,ll>> gen_convex(int n,int M=1000000000){
 //
 ////////////////////////////////////////////////////////////////
 // 编译：g++ -std=c++17 -O2 gen.cpp -o gen
-// 运行：gen.exe 42 > sample.in （42 为可选的随机种子）。
+// 运行：./generator 42 > sample.in （42 为可选的随机种子）。
 // 按题目修改文件末尾的 generate()。在比赛底稿里只启用生成函数。
 
 #if __INCLUDE_LEVEL__ == 0 && !defined(OTOMACHI_UNA_TEMPLATE_CPP)

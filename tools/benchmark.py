@@ -1,6 +1,7 @@
 """按相同参数编译并交替计时，可与另一份可信的本地模板库比较。"""
 
 import argparse
+import os
 from contextlib import nullcontext
 import hashlib
 import io
@@ -42,7 +43,7 @@ def build(repo, suite, work, compiler):
     test = (ROOT / "tools/bench" / (suite + ".inc")).read_text(encoding="utf-8")
     source = work / (suite + ".cpp")
     source.write_text(base + "\n" + test, encoding="utf-8")
-    exe = source.with_suffix(".exe")
+    exe = source.with_suffix(".exe" if os.name == "nt" else "")
     subprocess.run([compiler, "-std=gnu++17", "-O2", "-I", repo, source, "-o", exe], check=True)
     return exe
 

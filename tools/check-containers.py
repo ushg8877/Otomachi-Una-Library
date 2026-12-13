@@ -1,6 +1,7 @@
 """将容器原样粘贴到底稿，运行正确性测试。加 --bench 复测哈希表和分组数组。"""
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -38,7 +39,7 @@ def run(args, directory):
 
     def build(file, test):
         src = directory / (Path(file).stem + ".cpp")
-        exe = src.with_suffix(".exe")
+        exe = src.with_suffix(".exe" if os.name == "nt" else "")
         code = "\n".join([base, snippets, snippets if test else "", read("tools/" + file)])
         src.write_bytes(code.encode("utf-8"))
         flags = ["-D_GLIBCXX_ASSERTIONS"] if test else ["-DNDEBUG", "-DOTOMACHI_HASH_SEED=20261213ULL"]

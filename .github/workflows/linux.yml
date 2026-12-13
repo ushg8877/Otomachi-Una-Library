@@ -1,0 +1,26 @@
+name: Linux
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [gcc, sublime]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 逐份编译、混贴和运行示例
+        if: matrix.test == 'gcc'
+        run: |
+          python3 tools/check-linux.py
+          python3 tools/check-containers.py
+      - name: 在虚拟显示中检查 Linux 版编辑器及构建命令
+        if: matrix.test == 'sublime'
+        run: bash tools/sublime/check-editor.sh

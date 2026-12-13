@@ -470,9 +470,13 @@ poly mtt_exact(const poly &f,const poly &g){
 }
 
 // 二次格提升参考所提供的 cp-algorithms FFT。
+#ifdef __clang__
+#pragma clang attribute push(__attribute__((target("avx2,fma"))), apply_to = function)
+#else
 #pragma GCC push_options
 #pragma GCC target("avx2,fma")
 #pragma GCC optimize("O3", "no-unroll-loops")
+#endif
 
 struct MTTFFT{
 	struct Point{
@@ -721,7 +725,11 @@ struct MTTFFT{
 	}
 };
 
+#ifdef __clang__
+#pragma clang attribute pop
+#else
 #pragma GCC pop_options
+#endif
 MTTFFT mtt;
 
 // 奇质数模优先用格上的 FFT，其他模数或过长的输入用精确 CRT。

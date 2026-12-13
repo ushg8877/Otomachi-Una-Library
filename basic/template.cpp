@@ -4,6 +4,7 @@
 // blob/main/basic/template.cpp
 //
 ////////////////////////////////////////////////////////////////
+// 在 Linux 下用 g++ -std=gnu++17 -O2 编译。只有使用文件输入输出时才加 -DLOCAL。
 #include<bits/stdc++.h>
 #if defined(__i386__) || defined(__x86_64__)
 #include<immintrin.h>
@@ -59,6 +60,12 @@ constexpr size_t limit=50;
 template<class T,class=void>
 struct iterable:false_type{};
 
+template<class T,class=void>
+struct sized:false_type{};
+
+template<class T>
+struct sized<T,void_t<decltype(std::size(declval<const T &>()))>>:true_type{};
+
 template<typename T>
 struct iterable<T,void_t<decltype(begin(declval<const T &>())),decltype(end(declval<const T &>()))>>:true_type{};
 
@@ -100,13 +107,17 @@ ostream &print_preview(ostream &out,const Range &a){
 	out<<'[';
 	size_t i=0;
 	for(const auto &x:a){
-		if(i) out<<',';
-		if(i++==preview::limit){
-			out<<"...(total "<<distance(begin(a),end(a))<<" elements)";
+		if(i<preview::limit){
+			if(i) out<<',';
+			preview::value(out,x);
+		} else if constexpr(preview::sized<Range>::value){
+			i=std::size(a);
 			break;
 		}
-		preview::value(out,x);
+		++i;
 	}
+	// 前向星等轻量视图只需支持范围遍历，无需提供迭代器类型信息。
+	if(i>preview::limit) out<<",...(total "<<i<<" elements)";
 	return out<<']';
 }
 
@@ -168,17 +179,19 @@ void value(ostream &out,const T &x){
 #if defined(DEBUG) || defined(LOCAL)
 // 跳过函数实参和字符串内部的逗号，例如 debug(min(x,y), dq, pq)。
 inline string_view next_name(string_view &names){
+	// 代码片段展开时可能再次处理转义字符，直接用对应的字符编码。
+	constexpr char backslash=92,single_quote=39,double_quote=34;
 	int depth=0;
 	char quote=0;
 	size_t i=0;
 	for(;i<names.size();++i){
 		char c=names[i];
 		if(quote){
-			if(c=='\\')
+			if(c==backslash)
 				++i;
 			else if(c==quote)
 				quote=0;
-		} else if(c=='"'||c=='\'')
+		} else if(c==double_quote||c==single_quote)
 			quote=c;
 		else if(c=='('||c=='['||c=='{')
 			++depth;
@@ -218,7 +231,8 @@ void log(int line,const Label &label,string_view names,const Ts &...xs){
 #define debug(...) ::preview::log(__LINE__, nullptr, #__VA_ARGS__, ##__VA_ARGS__)
 #define debugl(s, ...) ::preview::log(__LINE__, [&](auto &label_out_) { label_out_ << s; }, #__VA_ARGS__, ##__VA_ARGS__)
 #else
-#define cerr for(;false;) cerr
+// 用短路保留 cerr 和 std::cerr 两种流式写法，输出参数不求值。
+#define cerr cerr && false && std::cerr
 #define debug(...) ((void)0)
 #define debugl(...) ((void)0)
 #endif
