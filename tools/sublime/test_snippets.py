@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import traceback
-from xml.etree import ElementTree
+import re
 
 import sublime
 
@@ -20,8 +20,8 @@ def verify():
             return
         result = {"version": sublime.version(), "count": len(snippets)}
         for resource in snippets:
-            xml = ElementTree.fromstring(sublime.load_resource(resource))
-            name = xml.findtext("description")
+            xml = sublime.load_resource(resource)
+            name = re.search(r"<description>(.+?)</description>", xml)[1]
             text = (root / name).read_text(encoding="utf-8")
             view = window.new_file()
             view.set_scratch(True)

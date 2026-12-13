@@ -13,7 +13,7 @@ jobs:
       matrix:
         test: [gcc, sublime]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: 逐份编译、混贴和运行示例

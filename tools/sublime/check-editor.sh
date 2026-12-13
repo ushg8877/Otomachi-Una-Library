@@ -9,19 +9,26 @@ export UNA_TEST_WORK
 export HOME="$UNA_TEST_WORK/home"
 export XDG_CONFIG_HOME="$HOME/.config"
 app="$XDG_CONFIG_HOME/sublime-text"
-mkdir -p "$app/Installed Packages" "$app/Packages/OtomachiTests"
+mkdir -p "$app/Installed Packages" "$app/Packages/User"
 python3 tools/build-sublime.py -o "$app/Installed Packages/Otomachi.sublime-package"
-cp tools/sublime/test_snippets.py "$app/Packages/OtomachiTests/"
-echo 3.14 > "$app/Packages/OtomachiTests/.python-version"
+cp tools/sublime/test_snippets.py "$app/Packages/User/"
+echo 3.14 > "$app/Packages/User/.python-version"
 
 cd "$UNA_TEST_WORK"
 curl -fsSL --retry 3 --max-time 90 https://download.sublimetext.com/sublime-text_build-4215_amd64.deb -o editor.deb
 echo '2b415807aff2ab197f0a33a24850a3aafa6dd6d9eb551158f5381c666140802b  editor.deb' | sha256sum -c -
 dpkg-deb -x editor.deb app
-timeout 90 xvfb-run -a app/opt/sublime_text/sublime_text || {
-    test ! -f failure.txt || cat failure.txt
+# Linux 版启动器可能在编辑器初始化前返回，让虚拟显示持续到插件写完结果。
+touch probe.cpp
+timeout 90 xvfb-run -a bash -c '
+    app/opt/sublime_text/sublime_text --wait "$PWD/probe.cpp" &
+    for i in {1..300}; do
+        if [[ -s result.json || -s failure.txt ]]; then exit 0; fi
+        sleep 0.2
+    done
+    echo "等待 Sublime Text 测试结果超时"
     exit 1
-}
+'
 if test -f failure.txt; then cat failure.txt; exit 1; fi
 python3 - <<'PY'
 import json
