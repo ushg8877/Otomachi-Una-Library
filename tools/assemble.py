@@ -90,7 +90,8 @@ def assemble(modules, *, fragment=False, after=(), keep_interfaces=False):
     if len(modules) == 1 and modules[0] in PROGRAMS:
         return (ROOT / modules[0]).read_text(encoding="utf-8")
     base = (ROOT / BASE).read_text(encoding="utf-8")
-    if not keep_interfaces and not any(m.startswith("polynomial/") and "-fast" in m for m in seen):
+    simd = "data-structure/hash-map.cpp" in seen or any(m.startswith("polynomial/") and "-fast" in m for m in seen)
+    if not keep_interfaces and not simd:
         base = base.replace("#if defined(__i386__) || defined(__x86_64__)\n#include<immintrin.h>\n#endif\n", "")
     code = list(parts.values())
     if not keep_interfaces:

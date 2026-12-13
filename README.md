@@ -87,6 +87,7 @@ debugl("堆顶为"<<pq.top(),dq.size());
 每个容器最多预览 50 项。`deque` 从前往后看，`queue`、`priority_queue` 和 `stack` 先复制一份，再按弹出顺序打印。原容器不变，复制需要 O(n) 时间和空间。
 
 - 用 `python tools/format.py --check basic/template.cpp` 检查排版。去掉 `--check` 可直接整理指定文件。脚本调用 `clang-format`，再收紧运算符和括号周围的空格。
+- 用 `python tools/check-containers.py --bench` 跑哈希表和分组数组的对拍与计时，省略 `--bench` 只检查正确性。
 - 用 `python tools/benchmark.py --baseline 5cbb60b --repeat 5` 复测。只测图论时加 `--suite graph`。用例和计时范围见[本机测试记录](PERFORMANCE.md)。
 
 ## 模板目录
@@ -132,6 +133,10 @@ g++ -std=gnu++17 -O2 gen/gen.cpp -o gen.exe
 `gen_tree(n)` 返回点编号为 1 到 n 的随机树边集。
 
 ### 数据结构
+
+- [分组数组](data-structure/static-lists.cpp)　`StaticLists<int> a(n,m)`。先 `a[u].push_back(v)`，最后 `a.build()`。保留插入顺序，每组连续存储，`a[u][j]` 常数时间读写。
+- [前向星](data-structure/adj-list.cpp)　`AdjList<int> a(n,m)`。允许边插边查，默认头插倒序，第三个模板参数传 `true` 可保留顺序。`auto b=move(a).pack()` 原地整理，之后可用 `b[u][j]`。
+- [分块哈希表](data-structure/hash-map.cpp)　`umap<ll,int> mp(n)` 预留 n 个键，`FixedUMap<ll,int,300000> cnt` 固定上限。支持 `for(auto &o:mp) ++o.second;`。参见[接口与 STL 对拍](tools/bench/containers.md)。
 
 - [data-structure/offline-connectivity.cpp](data-structure/offline-connectivity.cpp)　可回滚并查集与离线动态连通性。按时间依次调用 `add`、`remove`、`query`，最后 `solve()` 按询问顺序返回答案。
 - [generic/group-range.hpp](generic/group-range.hpp)　`RangeFenwick<T>` 支持闭区间加和区间求和。可用 `a.build_range_fenwick()` 从序列线性建表。
